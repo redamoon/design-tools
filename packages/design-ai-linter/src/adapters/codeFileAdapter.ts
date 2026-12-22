@@ -3,6 +3,10 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { CodeFile } from '../types';
 
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * Load code files matching the given glob pattern
  * Supports simple patterns like "src/**\/*.{tsx,ts,css,scss}"
@@ -84,7 +88,7 @@ async function searchDirectory(
                 }
             }
         }
-    } catch (error) {
+    } catch {
         // Skip directories we can't read
         return;
     }
@@ -238,9 +242,9 @@ export function getGitChangedFiles(
             });
         
         return files;
-    } catch (error: any) {
+    } catch (error: unknown) {
         // If git command fails (e.g., not a git repo), return empty array
-        console.warn(`⚠️  Gitコマンドの実行に失敗しました: ${error.message}`);
+        console.warn(`⚠️  Gitコマンドの実行に失敗しました: ${errorMessage(error)}`);
         return [];
     }
 }
@@ -278,9 +282,9 @@ export async function loadCodeFilesFromGitDiff(
                 content,
                 language
             });
-        } catch (error: any) {
+        } catch (error: unknown) {
             // Skip files that can't be read (e.g., deleted files)
-            console.warn(`⚠️  ファイルを読み込めませんでした: ${filePath} - ${error.message}`);
+            console.warn(`⚠️  ファイルを読み込めませんでした: ${filePath} - ${errorMessage(error)}`);
         }
     }
     

@@ -3,13 +3,17 @@ import fs from 'fs/promises';
 // --- Types ---
 
 // Variables API (Enterprise)
+type FigmaColor = { r: number; g: number; b: number; a?: number };
+type FigmaVariableAlias = { type: 'VARIABLE_ALIAS'; id: string };
+type FigmaVariableValue = string | number | boolean | FigmaColor;
+
 type FigmaVariable = {
     id: string;
     name: string;
     key: string;
     variableCollectionId: string;
     resolvedType: 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN';
-    valuesByMode: { [modeId: string]: any };
+    valuesByMode: { [modeId: string]: FigmaVariableValue | FigmaVariableAlias };
 };
 
 type FigmaVariablesResponse = {
@@ -17,7 +21,7 @@ type FigmaVariablesResponse = {
     error: boolean;
     meta: {
         variables: { [id: string]: FigmaVariable };
-        variableCollections: { [id: string]: any };
+        variableCollections: { [id: string]: unknown };
     };
 };
 
@@ -61,12 +65,16 @@ type FigmaNodeResponse = {
     };
 };
 
+// Output (tokens.json)
+type TokenValue = FigmaVariableValue | { fontFamily: string; fontSize: number; fontWeight: number };
+type TokenTree = { [key: string]: TokenTree | TokenValue };
+
 // --- Main Sync Function ---
 
 export async function syncFigmaTokens(fileKey: string, personalAccessToken: string, outputPath: string) {
     console.log(`🔄 Figmaファイルからトークンを同期中: ${fileKey}...`);
 
-    let tokens: object;
+    let tokens: TokenTree;
     let source: string;
 
     try {
@@ -75,18 +83,19 @@ export async function syncFigmaTokens(fileKey: string, personalAccessToken: stri
         tokens = await trySyncVariables(fileKey, personalAccessToken);
         source = 'Variables';
         console.log('✅ 変数の取得に成功しました。');
-    } catch (error: any) {
+    } catch (error: unknown) {
+        const message = errorMessage(error);
         // Check for 403 (Forbidden) or 404 (Not Found) which implies plan restriction or no variables
-        if (error.message.includes('403') || error.message.includes('404')) {
-            console.warn(`⚠️  変数APIが失敗しました（${error.message}）。スタイルAPIにフォールバックします...`);
+        if (message.includes('403') || message.includes('404')) {
+            console.warn(`⚠️  変数APIが失敗しました（${message}）。スタイルAPIにフォールバックします...`);
             
             // Attempt 2: Fallback to Styles API (Pro/Standard)
             try {
                 tokens = await syncStyles(fileKey, personalAccessToken);
                 source = 'Styles';
                 console.log('✅ スタイルの取得に成功しました。');
-            } catch (styleError: any) {
-                console.error('❌ スタイルの取得中にエラーが発生しました:', styleError.message);
+            } catch (styleError: unknown) {
+                console.error('❌ スタイルの取得中にエラーが発生しました:', errorMessage(styleError));
                 throw new Error('変数APIとスタイルAPIの両方からの同期に失敗しました。', { cause: styleError });
             }
         } else {
@@ -102,7 +111,7 @@ export async function syncFigmaTokens(fileKey: string, personalAccessToken: stri
 
 // --- Strategies ---
 
-async function trySyncVariables(fileKey: string, token: string): Promise<any> {
+async function trySyncVariables(fileKey: string, token: string): Promise<TokenTree> {
     const response = await fetch(`https://api.figma.com/v1/files/${fileKey}/variables/local`, {
         headers: { 'X-Figma-Token': token }
     });
@@ -114,7 +123,7 @@ async function trySyncVariables(fileKey: string, token: string): Promise<any> {
     const data = await response.json() as FigmaVariablesResponse;
     if (data.error) throw new Error(JSON.stringify(data));
 
-    const tokens: any = {};
+    const tokens: TokenTree = {};
     for (const v of Object.values(data.meta.variables)) {
         const name = v.name.replace(/\//g, '.');
         let value = resolveVariableValue(v, data.meta.variables);
@@ -137,13 +146,13 @@ async function trySyncVariables(fileKey: string, token: string): Promise<any> {
  * 変数の先頭モードの値を返す。他の変数への参照（VARIABLE_ALIAS）は参照先までたどる。
  * 参照先が見つからない場合や循環している場合はundefinedを返す。
  */
-function resolveVariableValue(variable: FigmaVariable, variables: { [id: string]: FigmaVariable }): any {
+function resolveVariableValue(variable: FigmaVariable, variables: { [id: string]: FigmaVariable }): FigmaVariableValue | undefined {
     const visited = new Set<string>();
     let current: FigmaVariable | undefined = variable;
 
     while (current) {
-        const value: any = Object.values(current.valuesByMode)[0];
-        if (value?.type !== 'VARIABLE_ALIAS') return value ?? undefined;
+        const value: FigmaVariableValue | FigmaVariableAlias | undefined = Object.values(current.valuesByMode)[0];
+        if (typeof value !== 'object' || value === null || !('type' in value)) return value ?? undefined;
         if (visited.has(value.id)) return undefined;
         visited.add(value.id);
         current = variables[value.id];
@@ -152,7 +161,7 @@ function resolveVariableValue(variable: FigmaVariable, variables: { [id: string]
     return undefined;
 }
 
-async function syncStyles(fileKey: string, token: string): Promise<any> {
+async function syncStyles(fileKey: string, token: string): Promise<TokenTree> {
     // 1. Get Styles list
     const stylesResp = await fetch(`https://api.figma.com/v1/files/${fileKey}/styles`, {
         headers: { 'X-Figma-Token': token }
@@ -181,14 +190,14 @@ async function syncStyles(fileKey: string, token: string): Promise<any> {
     const nodesData = await nodesResp.json() as FigmaNodeResponse;
     const nodes = nodesData.nodes;
 
-    const tokens: any = {};
+    const tokens: TokenTree = {};
 
     for (const style of styles) {
         const node = nodes[style.node_id]?.document;
         if (!node) continue;
 
         const name = style.name.replace(/\//g, '.');
-        let value: any = null;
+        let value: TokenValue | null = null;
         let type = style.style_type.toLowerCase();
 
         if (style.style_type === 'FILL') {
@@ -220,7 +229,11 @@ async function syncStyles(fileKey: string, token: string): Promise<any> {
 
 // --- Helpers ---
 
-function setDeep(obj: any, path: string[], value: any) {
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+function setDeep(obj: TokenTree, path: string[], value: TokenTree) {
     let current = obj;
     for (let i = 0; i < path.length; i++) {
         const key = path[i];
@@ -228,7 +241,7 @@ function setDeep(obj: any, path: string[], value: any) {
             current[key] = value;
         } else {
             current[key] = current[key] || {};
-            current = current[key];
+            current = current[key] as TokenTree;
         }
     }
 }
