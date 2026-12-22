@@ -37,17 +37,41 @@ describe('syncFigmaTokens', () => {
         });
     });
 
-    // 望ましい仕様ではなく既知の不具合。hexへ変換済みの文字列に `'r' in value` を実行している。
-    it('既知の不具合: Variables APIが色を返すとTypeErrorで失敗する', async () => {
+    it('Variables APIの色を、透明度も含めてhexに変換する', async () => {
         fetchMock.mockResolvedValueOnce(respond({
             meta: {
                 variables: {
-                    a: { name: 'color/primary', resolvedType: 'COLOR', valuesByMode: { m: { r: 1, g: 0, b: 0, a: 1 } } }
+                    a: { name: 'color/primary', resolvedType: 'COLOR', valuesByMode: { m: { r: 1, g: 0, b: 0, a: 1 } } },
+                    b: { name: 'color/overlay', resolvedType: 'COLOR', valuesByMode: { m: { r: 0, g: 0, b: 0, a: 0.5 } } }
                 }
             }
         }));
-        await expect(syncFigmaTokens('key', 'token', output)).rejects.toThrow(TypeError);
-        expect(fs.existsSync(output)).toBe(false);
+        await syncFigmaTokens('key', 'token', output);
+        expect(JSON.parse(fs.readFileSync(output, 'utf-8'))).toEqual({
+            color: {
+                primary: { value: '#ff0000', type: 'color' },
+                overlay: { value: '#00000080', type: 'color' }
+            }
+        });
+    });
+
+    it('エイリアスは参照先の値に解決し、解決できない変数はスキップする', async () => {
+        const alias = (id: string) => ({ m: { type: 'VARIABLE_ALIAS', id } });
+        fetchMock.mockResolvedValueOnce(respond({
+            meta: {
+                variables: {
+                    base: { name: 'color/base', resolvedType: 'COLOR', valuesByMode: { m: { r: 0, g: 0, b: 1, a: 1 } } },
+                    mid: { name: 'color/mid', resolvedType: 'COLOR', valuesByMode: alias('base') },
+                    top: { name: 'color/top', resolvedType: 'COLOR', valuesByMode: alias('mid') },
+                    remote: { name: 'color/remote', resolvedType: 'COLOR', valuesByMode: alias('missing') },
+                    loopA: { name: 'color/loop-a', resolvedType: 'COLOR', valuesByMode: alias('loopB') },
+                    loopB: { name: 'color/loop-b', resolvedType: 'COLOR', valuesByMode: alias('loopA') }
+                }
+            }
+        }));
+        await syncFigmaTokens('key', 'token', output);
+        const blue = { value: '#0000ff', type: 'color' };
+        expect(JSON.parse(fs.readFileSync(output, 'utf-8'))).toEqual({ color: { base: blue, mid: blue, top: blue } });
     });
 
     it('403ならStyles APIにフォールバックする', async () => {

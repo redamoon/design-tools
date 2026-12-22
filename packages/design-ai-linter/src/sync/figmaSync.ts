@@ -117,20 +117,39 @@ async function trySyncVariables(fileKey: string, token: string): Promise<any> {
     const tokens: any = {};
     for (const v of Object.values(data.meta.variables)) {
         const name = v.name.replace(/\//g, '.');
-        let value = v.valuesByMode[Object.keys(v.valuesByMode)[0]]; // Take first mode
+        let value = resolveVariableValue(v, data.meta.variables);
+
+        if (value === undefined) {
+            console.warn(`⚠️  変数 ${v.name} の値を解決できないためスキップします。`);
+            continue;
+        }
 
         if (v.resolvedType === 'COLOR' && typeof value === 'object') {
-            value = rgbaToHex(value.r, value.g, value.b, 1); // Variables usually don't have alpha in value object directly like this? 
-            // Actually Figma variables color value is {r, g, b, a} usually? 
-            // Let's stick to previous implementation logic but safer
-             if ('r' in value) {
-                 value = rgbaToHex(value.r, value.g, value.b, value.a ?? 1);
-             }
+            value = rgbaToHex(value.r, value.g, value.b, value.a ?? 1);
         }
 
         setDeep(tokens, name.split('.'), { value, type: v.resolvedType.toLowerCase() });
     }
     return tokens;
+}
+
+/**
+ * 変数の先頭モードの値を返す。他の変数への参照（VARIABLE_ALIAS）は参照先までたどる。
+ * 参照先が見つからない場合や循環している場合はundefinedを返す。
+ */
+function resolveVariableValue(variable: FigmaVariable, variables: { [id: string]: FigmaVariable }): any {
+    const visited = new Set<string>();
+    let current: FigmaVariable | undefined = variable;
+
+    while (current) {
+        const value: any = Object.values(current.valuesByMode)[0];
+        if (value?.type !== 'VARIABLE_ALIAS') return value ?? undefined;
+        if (visited.has(value.id)) return undefined;
+        visited.add(value.id);
+        current = variables[value.id];
+    }
+
+    return undefined;
 }
 
 async function syncStyles(fileKey: string, token: string): Promise<any> {
