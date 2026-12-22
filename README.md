@@ -43,6 +43,7 @@ Cursor / Codex / Claude Code で共通利用できるデザインシステム sk
 
 ```bash
 # 依存関係のインストール
+# Node.js 26.15.1以上が必要です（Voltaなら自動で切り替わります）。pnpmはpackageManagerの版に自動で切り替わります
 pnpm install
 
 # Design AI Linterの使用
@@ -61,6 +62,8 @@ pnpm lint
 ```
 
 詳細なアーキテクチャとAI実装の詳細については、[WALKTHROUGH.md](./WALKTHROUGH.md)と[ARCHITECTURE.md](./ARCHITECTURE.md)を参照してください。
+
+既存CLIの互換性契約と既知の制約は[docs/cli-baseline.md](./docs/cli-baseline.md)にまとめています。
 
 ## Agent Skills
 

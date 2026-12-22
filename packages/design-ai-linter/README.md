@@ -47,6 +47,7 @@ FigmaからエクスポートされたDesign Systemトークン（例：Figma To
 ### npmパッケージとしてインストール
 
 ```bash
+# Node.js 22.12以上が必要です
 npm install @design-tools/design-ai-linter
 # または
 pnpm add @design-tools/design-ai-linter

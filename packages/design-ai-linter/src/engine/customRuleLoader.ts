@@ -53,16 +53,15 @@ export async function loadCustomRules(
                     
                     // Strategy 1: Try tsx if available (tsx supports bundler moduleResolution)
                     try {
-                        // eslint-disable-next-line @typescript-eslint/no-var-requires
-                        require('tsx/cjs/register');
+                        // eslint-disable-next-line @typescript-eslint/no-require-imports
+                        require('tsx/cjs');
                         // Delete from cache to allow reloading
                         try {
-                            // eslint-disable-next-line @typescript-eslint/no-var-requires
                             delete require.cache[require.resolve(schemaPath)];
                         } catch {
                             // Cache entry might not exist yet
                         }
-                        // eslint-disable-next-line @typescript-eslint/no-var-requires
+                        // eslint-disable-next-line @typescript-eslint/no-require-imports
                         schemaModule = require(schemaPath);
                         loaded = true;
                     } catch (tsxError) {
@@ -74,9 +73,8 @@ export async function loadCustomRules(
                     if (!loaded) {
                         try {
                             // Register ts-node if not already registered
-                            // eslint-disable-next-line @typescript-eslint/no-var-requires
                             if (!require.extensions['.ts']) {
-                                // eslint-disable-next-line @typescript-eslint/no-var-requires
+                                // eslint-disable-next-line @typescript-eslint/no-require-imports
                                 const tsNode = require('ts-node');
                                 // Configure ts-node to support ES modules
                                 // skipProject: true to ignore project tsconfig.json (which may have incompatible settings)
@@ -96,12 +94,11 @@ export async function loadCustomRules(
                             }
                             // Delete from cache to allow reloading
                             try {
-                                // eslint-disable-next-line @typescript-eslint/no-var-requires
                                 delete require.cache[require.resolve(schemaPath)];
                             } catch {
                                 // Cache entry might not exist yet
                             }
-                            // eslint-disable-next-line @typescript-eslint/no-var-requires
+                            // eslint-disable-next-line @typescript-eslint/no-require-imports
                             schemaModule = require(schemaPath);
                             loaded = true;
                         } catch (tsNodeError) {
@@ -123,7 +120,7 @@ export async function loadCustomRules(
                             const errorMsg = lastError 
                                 ? `TypeScriptファイルを読み込むことができませんでした。tsx/ts-nodeの読み込みに失敗: ${lastError.message}。動的インポートも失敗: ${importErrorMsg}` 
                                 : `TypeScriptファイルを読み込むには、tsxまたはts-nodeが必要です。プロジェクトルートまたはexampleディレクトリで 'pnpm add -D ts-node' または 'pnpm add -D tsx' を実行してください。`;
-                            throw new Error(errorMsg);
+                            throw new Error(errorMsg, { cause: importError });
                         }
                     }
                 } else {
@@ -165,7 +162,7 @@ export async function loadCustomRules(
                 schema: schema,
                 prompt: (context: LintContext) => {
                     // Replace {{TOKENS}} placeholder or append tokens info
-                    let finalPrompt = promptText;
+                    let finalPrompt: string;
                     const tokensContext = JSON.stringify(
                         context.tokens.map(t => ({ name: t.name, type: t.type, value: t.rawValue })),
                         null,

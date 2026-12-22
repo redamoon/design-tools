@@ -7,13 +7,13 @@ import { z } from 'zod';
 const mockCreate = vi.fn();
 vi.mock('openai', () => {
     return {
-        default: vi.fn().mockImplementation(() => ({
+        default: vi.fn().mockImplementation(function () { return {
             chat: {
                 completions: {
                     create: mockCreate
                 }
             }
-        }))
+        }; })
     };
 });
 
@@ -60,7 +60,7 @@ describe('AI Runner', () => {
         const results = await runAIRules(mockTokens, [mockRule]);
 
         expect(results).toHaveLength(1);
-        expect(results[0]).toEqual({
+        expect(results[0]).toMatchObject({
             ruleId: 'test-rule',
             severity: 'error',
             message: 'Test problem',

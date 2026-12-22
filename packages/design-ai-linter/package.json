@@ -24,23 +24,28 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@google/genai": "^1.30.0",
-    "chalk": "^4.1.2",
-    "commander": "^10.0.0",
-    "dotenv": "^17.2.3",
-    "openai": "^6.9.1",
-    "zod": "^4.1.12"
+    "@google/genai": "^3.12.0",
+    "commander": "^15.1.0",
+    "dotenv": "^18.0.10",
+    "openai": "^7.80.0",
+    "zod": "^4.6.7"
   },
   "optionalDependencies": {
-    "ts-node": "^10.9.1",
-    "tsx": "^4.7.0"
+    "ts-node": "^10.9.2",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
-    "@types/node": "^18.15.11",
-    "@vitest/ui": "^1.0.0",
-    "ts-node": "^10.9.1",
-    "typescript": "^5.0.0",
-    "vitest": "^1.0.0"
+    "@types/node": "^22.20.8",
+    "@vitest/ui": "^5.1.2",
+    "ts-node": "^10.9.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "volta": {
+    "extends": "../../package.json"
   }
 }
-
