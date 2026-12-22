@@ -2,3 +2,8 @@ packages:
   - 'example'
   - 'packages/design-ai-linter'
   - 'packages/create-design-system-skill'
+
+# 依存パッケージのインストールスクリプトは実行しない（いずれも無くても動作する）
+allowBuilds:
+  esbuild: false
+  protobufjs: false

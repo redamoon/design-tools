@@ -104,7 +104,7 @@ export async function runAIRules(
                         break; // Success, exit loop
                     } catch (error: any) {
                         // Handle different error formats
-                        let errorMsg = '';
+                        let errorMsg: string;
                         let errorCode = '';
                         if (error?.error?.message) {
                             errorMsg = error.error.message;
@@ -146,7 +146,7 @@ export async function runAIRules(
                         
                         // If model is specified and it's not a quota/model not found error, throw immediately
                         if (modelName) {
-                            throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`);
+                            throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`, { cause: error });
                         }
                         
                         // For other errors, log and try next model
@@ -190,7 +190,7 @@ export async function runAIRules(
                     } catch (error: any) {
                         lastError = error;
                         // Handle different error formats
-                        let errorMsg = '';
+                        let errorMsg: string;
                         let errorCode = '';
                         if (error?.error?.message) {
                             errorMsg = error.error.message;
@@ -230,7 +230,7 @@ export async function runAIRules(
                         
                         // If model is specified and it's not a quota/model not found error, throw immediately
                         if (modelName) {
-                            throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`);
+                            throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`, { cause: error });
                         }
                         
                         // For other errors, log and try next model
@@ -352,7 +352,7 @@ export async function runCustomPrompt(
     );
 
     // Process prompt: replace {{TOKENS}} placeholder or append tokens info
-    let finalPrompt = promptText;
+    let finalPrompt: string;
     if (promptText.includes('{{TOKENS}}')) {
         finalPrompt = promptText.replace('{{TOKENS}}', tokensContext);
     } else {
@@ -405,7 +405,7 @@ export async function runCustomPrompt(
                 break; // Success, exit loop
             } catch (error: any) {
                 // Handle different error formats
-                let errorMsg = '';
+                let errorMsg: string;
                 let errorCode = '';
                 if (error?.error?.message) {
                     errorMsg = error.error.message;
@@ -447,7 +447,7 @@ export async function runCustomPrompt(
 
                 // If model is specified and it's not a quota/model not found error, throw immediately
                 if (modelName) {
-                    throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`);
+                    throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`, { cause: error });
                 }
 
                 // For other errors, log and try next model
@@ -499,7 +499,7 @@ export async function runCustomPrompt(
             } catch (error: any) {
                 lastError = error;
                 // Handle different error formats
-                let errorMsg = '';
+                let errorMsg: string;
                 let errorCode = '';
                 if (error?.error?.message) {
                     errorMsg = error.error.message;
@@ -539,7 +539,7 @@ export async function runCustomPrompt(
 
                 // If model is specified and it's not a quota/model not found error, throw immediately
                 if (modelName) {
-                    throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`);
+                    throw new Error(`モデル ${currentModelName} でエラー: ${errorMsg}`, { cause: error });
                 }
 
                 // For other errors, log and try next model

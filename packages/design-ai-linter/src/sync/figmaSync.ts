@@ -66,8 +66,8 @@ type FigmaNodeResponse = {
 export async function syncFigmaTokens(fileKey: string, personalAccessToken: string, outputPath: string) {
     console.log(`🔄 Figmaファイルからトークンを同期中: ${fileKey}...`);
 
-    let tokens = {};
-    let source = '';
+    let tokens: object;
+    let source: string;
 
     try {
         // Attempt 1: Try Variables API (Enterprise)
@@ -87,7 +87,7 @@ export async function syncFigmaTokens(fileKey: string, personalAccessToken: stri
                 console.log('✅ スタイルの取得に成功しました。');
             } catch (styleError: any) {
                 console.error('❌ スタイルの取得中にエラーが発生しました:', styleError.message);
-                throw new Error('変数APIとスタイルAPIの両方からの同期に失敗しました。');
+                throw new Error('変数APIとスタイルAPIの両方からの同期に失敗しました。', { cause: styleError });
             }
         } else {
             // If it's another error (e.g. network), rethrow

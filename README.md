@@ -43,6 +43,7 @@ Cursor / Codex / Claude Code で共通利用できるデザインシステム sk
 
 ```bash
 # 依存関係のインストール
+# Node.js 22.22.1以上が必要です。pnpmはpackageManagerの版に自動で切り替わります
 pnpm install
 
 # Design AI Linterの使用

@@ -7,11 +7,11 @@ import { z } from 'zod';
 const mockGenerateContent = vi.fn();
 vi.mock('@google/genai', () => {
   return {
-    GoogleGenAI: vi.fn().mockImplementation(() => ({
+    GoogleGenAI: vi.fn().mockImplementation(function () { return {
       models: {
         generateContent: mockGenerateContent
       }
-    }))
+    }; })
   };
 });
 

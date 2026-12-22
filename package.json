@@ -12,12 +12,12 @@
     "dslint": "packages/design-ai-linter/dist/cli/cli.js"
   },
   "scripts": {
-    "build": "pnpm --filter design-ai-linter build",
-    "start": "pnpm --filter design-ai-linter start",
-    "dev": "pnpm --filter design-ai-linter dev",
-    "lint": "eslint packages/design-ai-linter/src packages/design-ai-linter/test --ext .ts",
-    "test": "pnpm --filter design-ai-linter test",
-    "test:run": "pnpm --filter design-ai-linter test:run",
+    "build": "pnpm --filter @design-tools/design-ai-linter build",
+    "start": "pnpm --filter @design-tools/design-ai-linter start",
+    "dev": "pnpm --filter @design-tools/design-ai-linter dev",
+    "lint": "eslint packages/design-ai-linter/src packages/design-ai-linter/test",
+    "test": "pnpm --filter @design-tools/design-ai-linter test",
+    "test:run": "pnpm --filter @design-tools/design-ai-linter test:run",
     "prepare": "husky",
     "skill:template": "pnpm --filter @design-tools/create-design-system-skill start"
   },
@@ -30,11 +30,12 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^7.0.0",
-    "@typescript-eslint/parser": "^7.0.0",
-    "eslint": "^8.57.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "lint-staged": "^16.2.7"
+    "lint-staged": "^17.7.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
   },
   "lint-staged": {
     "packages/design-ai-linter/src/**/*.ts": [
@@ -49,5 +50,9 @@
     "example/**/*.tsx": [
       "eslint --fix"
     ]
+  },
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=22.22.1"
   }
 }
