@@ -6,6 +6,7 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { registerDiscoverCommand } from '../discovery/command';
 
 // Load .env from project root, regardless of where the command is run from
 // Try to find project root by looking for pnpm-workspace.yaml or package.json with dslint bin
@@ -46,7 +47,10 @@ const rootEnvPath = path.join(projectRoot, '.env');
 const currentEnvPath = path.join(process.cwd(), '.env');
 
 // Try project root first, then current directory
-if (fsSync.existsSync(rootEnvPath)) {
+// discoverは外部サービスを使わないため、.envを読み込まない
+if (process.argv[2] === 'discover') {
+    // Nothing to load
+} else if (fsSync.existsSync(rootEnvPath)) {
     dotenv.config({ path: rootEnvPath });
 } else if (fsSync.existsSync(currentEnvPath)) {
     dotenv.config({ path: currentEnvPath });
@@ -526,5 +530,7 @@ program
             process.exit(1);
         }
     });
+
+registerDiscoverCommand(program, version);
 
 program.parse(process.argv);
