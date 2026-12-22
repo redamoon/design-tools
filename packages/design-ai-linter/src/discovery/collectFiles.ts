@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import picomatch from 'picomatch';
 import { AnalysisResult, Language } from '../analysis/schema';
+import { parsePathConfig, PathConfig } from './scanners/moduleResolver';
 
 export const DEFAULT_INCLUDE = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css,scss,sass,less}'];
 
@@ -16,6 +17,8 @@ export const DEFAULT_EXCLUDE = [
 
 /** includeの指定に関わらず、内容を読み込まないファイル */
 const SENSITIVE = ['**/.env', '**/.env.*', '**/.npmrc', '**/*.{pem,key,p12,pfx}'];
+
+const PATH_CONFIG = /(?:^|\/)(?:tsconfig(?:\.app)?|jsconfig)\.json$/;
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -34,6 +37,8 @@ export type CollectedFiles = {
     excluded: Scope['excluded'];
     failures: AnalysisResult['failures'];
     unmatched: number;
+    /** importの別名を解決するための設定。解析対象の件数には含めない */
+    pathConfigs: PathConfig[];
 };
 
 export type CollectOptions = { include: string[]; exclude: string[] };
@@ -53,7 +58,7 @@ function errorCode(error: unknown): string {
     return (error as NodeJS.ErrnoException)?.code ?? 'UNKNOWN';
 }
 
-const byPath = (a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+export const byPath = (a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 export async function collectFiles(root: string, options: CollectOptions): Promise<CollectedFiles> {
     const matcher = (patterns: string[]) => picomatch(patterns, { dot: true });
@@ -62,7 +67,7 @@ export async function collectFiles(root: string, options: CollectOptions): Promi
     const isDefaultExcluded = matcher(DEFAULT_EXCLUDE);
     const isUserExcluded = options.exclude.length > 0 ? matcher(options.exclude) : () => false;
 
-    const result: CollectedFiles = { files: [], excluded: [], failures: [], unmatched: 0 };
+    const result: CollectedFiles = { files: [], excluded: [], failures: [], unmatched: 0, pathConfigs: [] };
 
     const exclusionReason = (relative: string) => {
         if (isSensitive(relative)) return 'sensitive';
@@ -76,6 +81,11 @@ export async function collectFiles(root: string, options: CollectOptions): Promi
         if (reason === 'sensitive') {
             result.excluded.push({ path: relative, type: 'file', reason });
             return;
+        }
+        if (!reason && PATH_CONFIG.test(relative)) {
+            const content = await fs.readFile(path.join(root, relative), 'utf-8').catch(() => null);
+            const config = content === null ? null : parsePathConfig(relative, content);
+            if (config) result.pathConfigs.push(config);
         }
         if (!isIncluded(relative)) {
             result.unmatched += 1;
@@ -141,5 +151,6 @@ export async function collectFiles(root: string, options: CollectOptions): Promi
     result.files.sort(byPath);
     result.excluded.sort(byPath);
     result.failures.sort(byPath);
+    result.pathConfigs.sort((a, b) => (a.directory < b.directory ? -1 : 1));
     return result;
 }

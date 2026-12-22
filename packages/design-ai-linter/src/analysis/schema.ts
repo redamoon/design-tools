@@ -26,28 +26,66 @@ export const sourceLocationSchema = z.object({
 /** コードから観測した値。承認済みのデザイントークンを意味しない */
 export const tokenObservationSchema = z.object({
     status: z.literal('observed'),
+    /** definition: 変数の定義 / reference: 変数の参照 / literal: 生の値 */
     kind: z.enum(['definition', 'reference', 'literal']),
     category: z.enum(['color', 'spacing', 'typography', 'radius', 'shadow', 'other']),
-    /** CSSプロパティなどの用途。同じ値でも用途が違えば別の観測として扱う */
+    /** CSSプロパティ（kebab-case）。同じ値でも用途が違えば別の観測として扱う。定義ではnull */
     property: z.string().nullable(),
-    /** CSS変数などの名前。生の値の場合はnull */
+    /** "--x"や"$x"などの変数名。生の値ではnull */
     name: z.string().nullable(),
+    /** コードに書かれた値。参照ではnull */
     value: z.string().nullable(),
+    /** var(--x, 値)の代替値として書かれているか */
+    inFallback: z.boolean(),
     location: sourceLocationSchema
 });
 
-export const componentObservationSchema = z.object({
-    name: z.string(),
-    exported: z.boolean(),
-    props: z.array(z.string()),
+/** "相対パス#コンポーネント名" */
+const componentId = z.string().min(1);
+
+export const componentUsageSchema = z.object({
     location: sourceLocationSchema,
-    usages: z.array(sourceLocationSchema)
+    /** この要素を描画しているコンポーネント。コンポーネントの外ではnull */
+    renderedBy: componentId.nullable(),
+    /** JSX上で直近の親にあたるコンポーネントのタグ名 */
+    jsxParent: z.string().nullable(),
+    props: z.array(z.string()),
+    hasSpread: z.boolean()
+});
+
+export const componentObservationSchema = z.object({
+    id: componentId,
+    name: z.string(),
+    /** 公開名。default exportは"default"。空なら未公開 */
+    exports: z.array(z.string()),
+    props: z.array(z.object({ name: z.string(), required: z.boolean().nullable() })),
+    /** falseの場合、型を静的に解決しきれずpropsに漏れがあり得る */
+    propsResolved: z.boolean(),
+    location: sourceLocationSchema,
+    /** 描画しているプロジェクト内コンポーネント */
+    dependencies: z.array(componentId),
+    usages: z.array(componentUsageSchema)
+});
+
+export const externalComponentSchema = z.object({
+    name: z.string(),
+    module: z.string(),
+    usages: z.array(componentUsageSchema)
+});
+
+/** 似ている可能性の提示のみ。統合すべきという判断ではない */
+export const similarComponentsSchema = z.object({
+    status: z.literal('candidate'),
+    components: z.array(componentId).min(2),
+    reasons: z.array(z.enum(['same-name', 'similar-name', 'similar-props']))
 });
 
 /** nullは「未解析」、空配列は「解析した結果0件」を表す */
 export const inventorySchema = z.object({
     tokens: z.array(tokenObservationSchema).nullable(),
-    components: z.array(componentObservationSchema).nullable()
+    components: z.array(componentObservationSchema).nullable(),
+    externalComponents: z.array(externalComponentSchema).nullable(),
+    similarComponents: z.array(similarComponentsSchema).nullable()
 });
 
 export const analysisResultSchema = z.object({
@@ -73,10 +111,10 @@ export const analysisResultSchema = z.object({
         }))
     }),
     inventory: inventorySchema,
-    /** 読み取れなかったファイル・ディレクトリ */
+    /** 読み取りまたは構文解析ができなかったファイル・ディレクトリ */
     failures: z.array(z.object({
         path: z.union([relativePath, z.literal('.')]),
-        code: z.enum(['read-error', 'too-large', 'invalid-encoding']),
+        code: z.enum(['read-error', 'too-large', 'invalid-encoding', 'parse-error']),
         detail: z.string()
     })),
     /** 読み取れたが、静的に解決できなかった箇所 */
@@ -95,7 +133,9 @@ export const analysisResultSchema = z.object({
         /** 走査したが、includeに一致しなかったファイル数 */
         unmatched: count,
         failures: count,
-        unresolved: count
+        unresolved: count,
+        tokens: z.object({ definition: count, reference: count, literal: count }).nullable(),
+        components: count.nullable()
     })
 }).superRefine((result, ctx) => {
     const expected = {
@@ -114,3 +154,11 @@ export const analysisResultSchema = z.object({
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type Language = z.infer<typeof languageSchema>;
 export type Inventory = z.infer<typeof inventorySchema>;
+export type SourceLocation = z.infer<typeof sourceLocationSchema>;
+export type TokenObservation = z.infer<typeof tokenObservationSchema>;
+export type ComponentObservation = z.infer<typeof componentObservationSchema>;
+export type ComponentUsage = z.infer<typeof componentUsageSchema>;
+export type ExternalComponent = z.infer<typeof externalComponentSchema>;
+export type SimilarComponents = z.infer<typeof similarComponentsSchema>;
+export type Unresolved = AnalysisResult['unresolved'][number];
+export type Failure = AnalysisResult['failures'][number];

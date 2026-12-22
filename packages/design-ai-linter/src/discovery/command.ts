@@ -28,8 +28,9 @@ export function registerDiscoverCommand(program: Command, version: string): void
                 const json = JSON.stringify(result, null, 2) + '\n';
 
                 // 標準出力はJSON専用にするため、進行状況は標準エラーに出す
-                const { files, excluded, failures } = result.statistics;
+                const { files, excluded, failures, tokens, components } = result.statistics;
                 console.error(`🔍 対象 ${files}件 / 除外 ${excluded}件 / 失敗 ${failures}件`);
+                if (tokens) console.error(`🎨 変数の定義 ${tokens.definition}件 / 参照 ${tokens.reference}件 / 生の値 ${tokens.literal}件 / コンポーネント ${components}件`);
                 for (const warning of result.warnings) console.error(`⚠️  ${warning.message}`);
 
                 if (opts.output) {

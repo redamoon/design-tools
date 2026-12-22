@@ -1,0 +1,13 @@
+/* #abcabc 99px はコメント */
+#add { content: "#123456 12px"; background: url("img/#fff.png"); }
+.same-value { color: #1a73e8; padding: 16px; font-size: 16px; }
+.token { color: var(--color-primary); padding: var(--space-md) 13px; border-radius: var(--radius-md); }
+.modern { color: rgb(9 9 9 / 50%); background-color: #12345678; border: 1px solid red; }
+.fallback { color: var(--missing, #ff0000); }
+.shadow { box-shadow: var(--shadow-card); text-shadow: 0 1px var(--color-primary); }
+.none { margin: 0 auto; box-shadow: none; line-height: normal; width: 300px; }
+.multi {
+  margin:
+    4px /* 5px */
+    6px;
+}

@@ -185,7 +185,25 @@ dslint discover --output ./reports/discovery.json --force
 dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
 ```
 
-> **現在の対応範囲**: 対象ファイルの一覧、除外、読み取り失敗、統計までです。トークンとコンポーネントの抽出は未対応で、`inventory`の`null`は「0件」ではなく「未解析」を表します。
+**抽出する内容**（`inventory`）
+
+- `tokens`: CSS / SCSS / JSXの`style`にある色・余白・文字・角丸・影。変数の定義（`definition`）、変数の参照（`reference`）、生の値（`literal`）を区別し、用途のプロパティと位置を記録します。
+- `components`: Reactコンポーネントの公開名、props、使用箇所、依存関係。`tsconfig.json`の`paths`とバレルファイルもたどります。
+- `externalComponents`: npmパッケージから使っているコンポーネント。
+- `similarComponents`: 名前やpropsが似ているもののグループ。候補の提示だけで、統合すべきという判断ではありません。
+
+観測した値は、承認済みのデザイントークンを意味しません。
+
+**解析の限界**
+
+静的に解決できなかった箇所は、違反でも問題なしでもなく、`unresolved`に記録します。
+
+- 動的なクラス名と`style`、CSS-in-JS、Sassの関数・mixin・マップ、Tailwindの任意値、解決できないimport
+- LessとSass（インデント構文）は未対応です。
+- `theme.ts`のように、スタイルとして使われていない場所にある色の文字列は抽出しません。
+- `width`などの寸法、位置、枠線の太さは対象外です。
+- 別ファイルの型を使うpropsは読み切れないため、`propsResolved: false`になります。
+- `tsconfig.json`の`extends`はたどりません。
 
 **対象と除外**
 
@@ -193,13 +211,13 @@ dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
 - `node_modules`、`dist`や`build`などの生成物、`.`で始まるファイルとディレクトリは常に除外します。`.gitignore`は参照しません。
 - `.env`、`.npmrc`、鍵ファイルは、`--include`で指定しても読み込みません。
 - シンボリックリンクはたどりません。
-- 2MBを超えるファイルとUTF-8以外のファイルは、`failures`に記録します。
+- 2MBを超えるファイル、UTF-8以外のファイル、構文エラーのファイルは、`failures`に記録します。
 
 **書き込み**
 
 - 書き込むのは`--output`で指定したファイルだけです。ソース、`.gitignore`、Git indexは変更しません。
 - 既存ファイルの上書きには`--force`が必要です。`--force`を付けても、dslintのレポート以外は上書きしません。
-- レポートには、ファイル名やディレクトリ構成が含まれます。コミットや共有の前に内容を確認してください。
+- レポートには、ファイル名、ディレクトリ構成、コンポーネント名、スタイルの値が含まれます。コミットや共有の前に内容を確認してください。
 
 **終了コード**: レポートを生成できれば0、できなければ1です。一部のファイルを読み取れなかった場合も0なので、`failures`と`warnings`を確認してください。
 
