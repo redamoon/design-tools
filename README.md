@@ -63,6 +63,8 @@ pnpm lint
 
 詳細なアーキテクチャとAI実装の詳細については、[WALKTHROUGH.md](./WALKTHROUGH.md)と[ARCHITECTURE.md](./ARCHITECTURE.md)を参照してください。
 
+既存CLIの互換性契約と既知の制約は[docs/cli-baseline.md](./docs/cli-baseline.md)にまとめています。
+
 ## Agent Skills
 
 Cursor / Codex / Claude Code で共通利用するデザインシステム向けスキルを `skills/` に追加しました。
