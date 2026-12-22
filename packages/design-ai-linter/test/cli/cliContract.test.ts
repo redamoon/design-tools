@@ -118,6 +118,44 @@ describe('設定と対象ファイル', () => {
     });
 });
 
+describe('--commit-diff', () => {
+    const git = (...args: string[]) => execFileSync('git', [
+        '-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args
+    ], { cwd: dir });
+
+    beforeEach(() => {
+        git('init', '-q');
+        write('src/a.css', '.a { color: red; }');
+        git('add', 'src/a.css');
+        git('commit', '-q', '--no-verify', '-m', 'first');
+        write('src/a.css', '.a { color: #222222; }');
+        git('commit', '-q', '--no-verify', '-am', 'second');
+    });
+
+    it.each(['HEAD~1..HEAD', 'HEAD~1 HEAD'])('%s の変更ファイルだけを対象にする', (range) => {
+        write('src/untracked.css', '.a { color: #333333; }');
+        const { status, json } = report('lint', '--commit-diff', range);
+        expect(status).toBe(0);
+        expect(json.issues.map((i: { file: string }) => i.file)).toEqual(['src/a.css']);
+    });
+
+    it('存在しない範囲は警告し、0件として0で終わる', () => {
+        const result = run('lint', '--commit-diff', 'no-such-ref..HEAD');
+        expect(result.status).toBe(0);
+        expect(result.stderr).toContain('Gitコマンドの実行に失敗しました');
+    });
+
+    it.each([
+        'HEAD; touch pwned',
+        'HEAD$(touch pwned)',
+        'HEAD`touch pwned`',
+        '--output=pwned'
+    ])('値をコマンドやgitのオプションとして実行しない: %s', (range) => {
+        run('lint', `--commit-diff=${range}`);
+        expect(fs.existsSync(path.join(dir, 'pwned'))).toBe(false);
+    });
+});
+
 describe('出力形式', () => {
     it('--jsonはissuesとsummaryを出力する', () => {
         write('src/a.css', '.a { color: #222222; }');

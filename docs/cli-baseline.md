@@ -22,6 +22,12 @@ Issue #4 の成果物です。#5以降の実装で壊してはいけない契約
 - `example`に対する`lint` / `fix`のJSONは、依存更新の前後でバイト単位で一致しました。
 - OpenAI / Gemini / Figmaの実APIは呼び出していません。
 
+### 調査後に修正したもの
+
+- `sync`が、Variables APIの色の変数で`TypeError`になる不具合。エイリアスも参照先の値に解決します。
+- `--commit-diff`の値がシェルで解釈される問題。
+- CIでテストとビルドを実行していなかった問題。
+
 ## 2. 維持する契約
 
 ### コマンドと既定動作
@@ -97,14 +103,13 @@ Issue #4 の成果物です。#5以降の実装で壊してはいけない契約
 ### 出力と安全性
 
 - `fixedCode`には**修正後のファイル全文**が入ります。JSONとPRコメントにソース全文が載ります。
-- `--commit-diff`の値はシェルコマンドへ直接連結されます。信頼できない入力を渡すと任意のコマンドが実行されます。
+- `--commit-diff`に存在しない範囲を渡すと、警告だけを出して0件とし、終了コード0で終わります。
 
 ### 既存の不具合
 
-- `sync`は、Variables APIが色の変数を返すと`TypeError`で失敗します（`src/sync/figmaSync.ts`）。
 - `package.json`の`main`と`types`が指す`dist/index.*`は生成されません。ライブラリとして`import`できません。
 - 設定の`report.format`と`report.outputPath`は読み込まれていません。
-- WALKTHROUGHには「CIがPRでdslintを実行する」とありますが、実際のCIはESLintのみです。テストも実行していません。
+- WALKTHROUGHには「CIがPRでdslintを実行する」とありますが、実際のCIではdslintを実行していません。
 
 ## 4. canonical Skillの調査
 
