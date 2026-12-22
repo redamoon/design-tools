@@ -1,0 +1,11 @@
+$gap: 24px;
+// #dddddd はコメント
+.a {
+  gap: $gap;
+  padding: #{$gap};
+  margin: math.div($gap, 2);
+  font: { size: 18px; }
+  @include elevation(2);
+  &:hover { color: tomato; }
+}
+$map: (sm: 1px, md: 2px);

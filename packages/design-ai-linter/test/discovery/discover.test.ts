@@ -43,10 +43,14 @@ describe('discover', () => {
         });
     });
 
-    it('未実施の抽出を0件ではなく未解析として示す', async () => {
+    it('トークンとコンポーネントを抽出し、統計と一致させる', async () => {
         const result = await run();
-        expect(result.inventory).toEqual({ tokens: null, components: null });
-        expect(result.warnings.map(w => w.code)).toContain('inventory-not-analyzed');
+        expect(result.inventory.tokens!.map(token => [token.kind, token.category, token.value])).toEqual([
+            ['literal', 'spacing', '16px'], ['literal', 'color', '#333333'], ['literal', 'spacing', '16px']
+        ]);
+        expect(result.statistics.tokens).toEqual({ definition: 0, reference: 0, literal: 3 });
+        expect(result.inventory.components!.map(item => item.id)).toEqual(['src/App.tsx#App']);
+        expect(result.warnings).toEqual([]);
     });
 
     it('依存パッケージ・生成物・隠しディレクトリを除外し、理由を記録する', async () => {
@@ -131,11 +135,11 @@ describe('discover', () => {
         expect(result.warnings.map(w => w.code)).toContain('no-files');
     });
 
-    it('絶対パスとソースの内容を結果に含めない', async () => {
+    it('絶対パスとソースの本文を結果に含めない', async () => {
         const json = JSON.stringify(await run());
         expect(json).not.toContain(base);
         expect(json).not.toContain(fs.realpathSync(base));
-        expect(json).not.toContain('#333333');
+        expect(json).not.toContain('保存');
     });
 
     it('存在しないプロジェクトやファイルの指定はエラーにする', async () => {

@@ -1,7 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { AnalysisResult, analysisResultSchema, SCHEMA_VERSION, TOOL_NAME } from '../analysis/schema';
-import { collectFiles, DEFAULT_EXCLUDE, DEFAULT_INCLUDE, normalizePattern } from './collectFiles';
+import { AnalysisResult, analysisResultSchema, SCHEMA_VERSION, TokenObservation, TOOL_NAME } from '../analysis/schema';
+import { byPath, collectFiles, DEFAULT_EXCLUDE, DEFAULT_INCLUDE, normalizePattern } from './collectFiles';
+import { scanInventory } from './scanInventory';
 
 export type DiscoverOptions = {
     project: string;
@@ -9,6 +10,12 @@ export type DiscoverOptions = {
     include?: string[];
     exclude?: string[];
 };
+
+function countKinds(tokens: TokenObservation[]) {
+    const count = { definition: 0, reference: 0, literal: 0 };
+    for (const token of tokens) count[token.kind] += 1;
+    return count;
+}
 
 /** プロジェクトを読み取り専用で調査する。ファイルの書き込みや外部通信はしない */
 export async function discover(options: DiscoverOptions): Promise<AnalysisResult> {
@@ -27,15 +34,18 @@ export async function discover(options: DiscoverOptions): Promise<AnalysisResult
     const collected = await collectFiles(root, { include, exclude });
     const files = collected.files.map(({ content: _content, ...file }) => file);
 
-    const warnings: AnalysisResult['warnings'] = [{
-        code: 'inventory-not-analyzed',
-        message: 'トークンとコンポーネントの抽出は未対応です。inventoryのnullは「0件」ではなく「未解析」を表します。'
-    }];
+    const scan = scanInventory(collected.files, collected.pathConfigs);
+    const failures = [...collected.failures, ...scan.failures].sort(byPath);
+
+    const warnings: AnalysisResult['warnings'] = [];
     if (files.length === 0) {
         warnings.push({ code: 'no-files', message: '解析対象のファイルが見つかりませんでした。' });
     }
-    if (collected.failures.length > 0) {
-        warnings.push({ code: 'incomplete-scan', message: `${collected.failures.length}件を読み取れませんでした。failuresを確認してください。` });
+    if (failures.length > 0) {
+        warnings.push({ code: 'incomplete-scan', message: `${failures.length}件を読み取りまたは解析できませんでした。failuresを確認してください。` });
+    }
+    if (scan.unresolved.length > 0) {
+        warnings.push({ code: 'unresolved', message: `${scan.unresolved.length}箇所を静的に解決できませんでした。unresolvedを確認してください。` });
     }
 
     const filesByLanguage: AnalysisResult['statistics']['filesByLanguage'] = {};
@@ -55,9 +65,9 @@ export async function discover(options: DiscoverOptions): Promise<AnalysisResult
             files,
             excluded: collected.excluded
         },
-        inventory: { tokens: null, components: null },
-        failures: collected.failures,
-        unresolved: [],
+        inventory: scan.inventory,
+        failures,
+        unresolved: scan.unresolved,
         warnings,
         statistics: {
             files: files.length,
@@ -66,8 +76,10 @@ export async function discover(options: DiscoverOptions): Promise<AnalysisResult
             filesByLanguage,
             excluded: collected.excluded.length,
             unmatched: collected.unmatched,
-            failures: collected.failures.length,
-            unresolved: 0
+            failures: failures.length,
+            unresolved: scan.unresolved.length,
+            tokens: countKinds(scan.inventory.tokens),
+            components: scan.inventory.components.length
         }
     });
 }

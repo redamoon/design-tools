@@ -29,6 +29,10 @@
     "dotenv": "^18.0.10",
     "openai": "^7.80.0",
     "picomatch": "^4.0.7",
+    "postcss": "^8.5.35",
+    "postcss-scss": "^4.0.9",
+    "postcss-value-parser": "^4.2.0",
+    "typescript": "~6.0.3",
     "zod": "^4.6.7"
   },
   "optionalDependencies": {
@@ -40,7 +44,6 @@
     "@types/picomatch": "^4.0.0",
     "@vitest/ui": "^5.1.2",
     "ts-node": "^10.9.2",
-    "typescript": "~6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
