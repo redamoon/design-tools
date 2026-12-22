@@ -65,10 +65,12 @@ let version = '0.0.0';
 try {
     const packageJson = JSON.parse(fsSync.readFileSync(packageJsonPath, 'utf-8'));
     version = packageJson.version || '0.0.0';
-} catch (error) {
+} catch {
     // Fallback to default version if package.json cannot be read
     console.warn('⚠️  警告: package.jsonからバージョンを読み込めませんでした。');
 }
+
+const toError = (thrown: unknown): Error => (thrown instanceof Error ? thrown : new Error(String(thrown)));
 
 const program = new Command();
 
@@ -98,7 +100,7 @@ program
             try {
                 const configRaw = await fs.readFile(configPath, 'utf-8');
                 cfg = JSON.parse(configRaw);
-            } catch (e) {
+            } catch {
                 console.warn(`⚠️  警告: 設定ファイル ${configPath} を読み込めませんでした。デフォルト設定を使用します。`);
                 cfg = {
                     source: { path: './tokens.json' },
@@ -153,7 +155,8 @@ program
                     }
                     
                     process.exit(0);
-                } catch (error: any) {
+                } catch (thrown: unknown) {
+                    const error = toError(thrown);
                     console.error('❌ カスタムプロンプトの実行中にエラーが発生しました:', error.message);
                     if (error.stack) {
                         console.error('   スタックトレース:', error.stack);
@@ -241,7 +244,8 @@ program
                     console.log(`✅ ${customRules.length}個のカスタムルールを読み込みました`);
                     allRules.push(...customRules);
                 }
-            } catch (error: any) {
+            } catch (thrown: unknown) {
+                const error = toError(thrown);
                 console.warn(`⚠️  カスタムルールの読み込み中にエラーが発生しました: ${error.message}`);
             }
         }
@@ -309,7 +313,8 @@ program
                     process.exit(1);
                 }
             }
-        } catch (error: any) {
+        } catch (thrown: unknown) {
+            const error = toError(thrown);
             console.error('❌ エラー:', error.message);
             if (error.stack) {
                 console.error('   スタックトレース:', error.stack);
@@ -337,7 +342,7 @@ program
             try {
                 const configRaw = await fs.readFile(configPath, 'utf-8');
                 cfg = JSON.parse(configRaw);
-            } catch (e) {
+            } catch {
                 console.warn(`⚠️  警告: 設定ファイル ${configPath} を読み込めませんでした。デフォルト設定を使用します。`);
                 cfg = {
                     source: { path: './tokens.json' },
@@ -425,7 +430,8 @@ program
                             console.log(`✅ ${customRules.length}個のカスタムルールを読み込みました`);
                             allRules.push(...customRules);
                         }
-                    } catch (error: any) {
+                    } catch (thrown: unknown) {
+                        const error = toError(thrown);
                         console.warn(`⚠️  カスタムルールの読み込み中にエラーが発生しました: ${error.message}`);
                     }
                 }
@@ -493,7 +499,8 @@ program
                     process.exit(1);
                 }
             }
-        } catch (error: any) {
+        } catch (thrown: unknown) {
+            const error = toError(thrown);
             console.error('❌ エラー:', error.message);
             if (error.stack) {
                 console.error('   スタックトレース:', error.stack);
@@ -520,7 +527,8 @@ program
             }
 
             await syncFigmaTokens(fileKey, token, path.resolve(process.cwd(), opts.output));
-        } catch (error: any) {
+        } catch (thrown: unknown) {
+            const error = toError(thrown);
             console.error('❌ トークンの同期中にエラーが発生しました:', error.message);
             if (error.message?.includes('401') || error.message?.includes('403')) {
                 console.error('   認証エラー: アクセストークンが無効です。');
