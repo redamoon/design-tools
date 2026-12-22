@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { CodeFile } from '../types';
 
 /**
@@ -201,23 +201,27 @@ export function getGitChangedFiles(
     commitRange?: string
 ): string[] {
     try {
-        let command: string;
+        const args = ['diff', '--name-only'];
         
         if (commitRange) {
             // Get files changed in commit range
-            command = `git diff --name-only ${commitRange}`;
+            const revisions = commitRange.trim().split(/\s+/);
+            // "-"で始まる値はgitのオプション（--output=など）として解釈されるため拒否する
+            if (revisions.some(revision => revision.startsWith('-'))) {
+                throw new Error(`コミット範囲が不正です: ${commitRange}`);
+            }
+            args.push(...revisions, '--');
         } else if (staged === true) {
             // Get staged files
-            command = 'git diff --cached --name-only';
-        } else if (staged === false) {
-            // Get unstaged files
-            command = 'git diff --name-only';
-        } else {
+            args.push('--cached');
+        } else if (staged === undefined) {
             // Get both staged and unstaged files
-            command = 'git diff --name-only HEAD';
+            args.push('HEAD');
         }
+        // staged === false: no extra arguments, which lists unstaged files
         
-        const output = execSync(command, {
+        // シェルを介さずに実行し、入力値がコマンドとして解釈されるのを防ぐ
+        const output = execFileSync('git', args, {
             cwd: baseDir,
             encoding: 'utf-8',
             stdio: ['pipe', 'pipe', 'pipe']
