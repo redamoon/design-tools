@@ -21,3 +21,35 @@ jobs:
         
       - name: Run ESLint
         run: pnpm lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: 'package.json'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build linter
+        run: pnpm build
+
+      - name: Type-check tests
+        run: pnpm --filter @design-tools/design-ai-linter exec tsc -p tsconfig.test.json
+
+      - name: Test linter
+        run: pnpm test:run
+
+      - name: Test skill scaffolder
+        run: pnpm --filter @design-tools/create-design-system-skill test
+
+      - name: Build example
+        run: pnpm --filter design-ai-linter-example build
