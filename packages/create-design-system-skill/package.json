@@ -23,5 +23,8 @@
     "codex",
     "scaffold"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "volta": {
+    "extends": "../../package.json"
+  }
 }

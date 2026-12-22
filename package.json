@@ -53,6 +53,16 @@
   },
   "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": ">=22.22.1"
+    "node": ">=26.15.1"
+  },
+  "volta": {
+    "node": "26.15.1"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
   }
 }
