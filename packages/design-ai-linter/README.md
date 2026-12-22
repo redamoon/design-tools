@@ -167,6 +167,42 @@ dslint fix --model gemini-2.5-flash
 dslint fix --files "src/**/*.{tsx,css}"
 ```
 
+### discoverコマンド
+
+既存プロジェクトを読み取り専用で調査し、結果をJSONで出力します。`tokens.json`、Figma、AIのAPIキーは不要で、外部通信もしません。
+
+```bash
+# 標準出力にJSONを出力（進行状況は標準エラー）
+dslint discover --project .
+
+# ファイルに出力（ディレクトリは自動で作成）
+dslint discover --project . --format json --output ./reports/discovery.json
+
+# 既存のレポートを上書き
+dslint discover --output ./reports/discovery.json --force
+
+# 対象と除外を指定（複数指定可、プロジェクトからの相対パス）
+dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
+```
+
+> **現在の対応範囲**: 対象ファイルの一覧、除外、読み取り失敗、統計までです。トークンとコンポーネントの抽出は未対応で、`inventory`の`null`は「0件」ではなく「未解析」を表します。
+
+**対象と除外**
+
+- 既定の対象は、TypeScript / JavaScript / CSS / SCSS / Sass / Lessです。
+- `node_modules`、`dist`や`build`などの生成物、`.`で始まるファイルとディレクトリは常に除外します。`.gitignore`は参照しません。
+- `.env`、`.npmrc`、鍵ファイルは、`--include`で指定しても読み込みません。
+- シンボリックリンクはたどりません。
+- 2MBを超えるファイルとUTF-8以外のファイルは、`failures`に記録します。
+
+**書き込み**
+
+- 書き込むのは`--output`で指定したファイルだけです。ソース、`.gitignore`、Git indexは変更しません。
+- 既存ファイルの上書きには`--force`が必要です。`--force`を付けても、dslintのレポート以外は上書きしません。
+- レポートには、ファイル名やディレクトリ構成が含まれます。コミットや共有の前に内容を確認してください。
+
+**終了コード**: レポートを生成できれば0、できなければ1です。一部のファイルを読み取れなかった場合も0なので、`failures`と`warnings`を確認してください。
+
 ### カスタムプロンプトの実行
 
 カスタムプロンプトファイルを使用して、AIにトークン分析を実行させることができます。これは設定ファイルを使わずに、単発でAI分析を実行したい場合に便利です：
