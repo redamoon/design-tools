@@ -1,7 +1,11 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { CodeFile } from '../types';
+
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
 
 /**
  * Load code files matching the given glob pattern
@@ -84,7 +88,7 @@ async function searchDirectory(
                 }
             }
         }
-    } catch (error) {
+    } catch {
         // Skip directories we can't read
         return;
     }
@@ -201,23 +205,27 @@ export function getGitChangedFiles(
     commitRange?: string
 ): string[] {
     try {
-        let command: string;
+        const args = ['diff', '--name-only'];
         
         if (commitRange) {
             // Get files changed in commit range
-            command = `git diff --name-only ${commitRange}`;
+            const revisions = commitRange.trim().split(/\s+/);
+            // "-"で始まる値はgitのオプション（--output=など）として解釈されるため拒否する
+            if (revisions.some(revision => revision.startsWith('-'))) {
+                throw new Error(`コミット範囲が不正です: ${commitRange}`);
+            }
+            args.push(...revisions, '--');
         } else if (staged === true) {
             // Get staged files
-            command = 'git diff --cached --name-only';
-        } else if (staged === false) {
-            // Get unstaged files
-            command = 'git diff --name-only';
-        } else {
+            args.push('--cached');
+        } else if (staged === undefined) {
             // Get both staged and unstaged files
-            command = 'git diff --name-only HEAD';
+            args.push('HEAD');
         }
+        // staged === false: no extra arguments, which lists unstaged files
         
-        const output = execSync(command, {
+        // シェルを介さずに実行し、入力値がコマンドとして解釈されるのを防ぐ
+        const output = execFileSync('git', args, {
             cwd: baseDir,
             encoding: 'utf-8',
             stdio: ['pipe', 'pipe', 'pipe']
@@ -234,9 +242,9 @@ export function getGitChangedFiles(
             });
         
         return files;
-    } catch (error: any) {
+    } catch (error: unknown) {
         // If git command fails (e.g., not a git repo), return empty array
-        console.warn(`⚠️  Gitコマンドの実行に失敗しました: ${error.message}`);
+        console.warn(`⚠️  Gitコマンドの実行に失敗しました: ${errorMessage(error)}`);
         return [];
     }
 }
@@ -274,9 +282,9 @@ export async function loadCodeFilesFromGitDiff(
                 content,
                 language
             });
-        } catch (error: any) {
+        } catch (error: unknown) {
             // Skip files that can't be read (e.g., deleted files)
-            console.warn(`⚠️  ファイルを読み込めませんでした: ${filePath} - ${error.message}`);
+            console.warn(`⚠️  ファイルを読み込めませんでした: ${filePath} - ${errorMessage(error)}`);
         }
     }
     
