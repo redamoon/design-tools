@@ -8,7 +8,7 @@ export const SCHEMA_VERSION = '1.0';
 export const TOOL_NAME = 'dslint';
 
 /** プロジェクトルートからの相対パス。区切りは常に"/"で、絶対パスやルート外を許可しない */
-const relativePath = z.string().min(1).refine(
+export const relativePath = z.string().min(1).refine(
     value => !/^([/\\]|[A-Za-z]:[/\\])/.test(value) && !value.split('/').includes('..'),
     { message: 'プロジェクト内の相対パスである必要があります' }
 );
@@ -16,6 +16,8 @@ const relativePath = z.string().min(1).refine(
 const count = z.number().int().nonnegative();
 
 export const languageSchema = z.enum(['typescript', 'javascript', 'css', 'scss', 'sass', 'less', 'other']);
+
+export const tokenCategorySchema = z.enum(['color', 'spacing', 'typography', 'radius', 'shadow', 'other']);
 
 export const sourceLocationSchema = z.object({
     path: relativePath,
@@ -28,7 +30,7 @@ export const tokenObservationSchema = z.object({
     status: z.literal('observed'),
     /** definition: 変数の定義 / reference: 変数の参照 / literal: 生の値 */
     kind: z.enum(['definition', 'reference', 'literal']),
-    category: z.enum(['color', 'spacing', 'typography', 'radius', 'shadow', 'other']),
+    category: tokenCategorySchema,
     /** CSSプロパティ（kebab-case）。同じ値でも用途が違えば別の観測として扱う。定義ではnull */
     property: z.string().nullable(),
     /** "--x"や"$x"などの変数名。生の値ではnull */
