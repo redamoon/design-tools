@@ -5,7 +5,7 @@ export type Category = TokenObservation['category'];
 
 /** ファイル内の位置をoffsetで持つ、解析途中の観測値 */
 export type RawObservation = Omit<TokenObservation, 'status' | 'location'> & { offset: number };
-export type RawUnresolved = { code: string; detail: string; offset: number };
+export type RawUnresolved = { code: string; detail: string; property: string; offset: number };
 export type ValueAnalysis = { observations: RawObservation[]; unresolved: RawUnresolved[] };
 
 const NAMED_COLORS = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown ' +
@@ -106,7 +106,7 @@ export function analyzeValue(property: string, value: string, baseOffset: number
             if (name === 'var') {
                 const [first, ...rest] = node.nodes.filter(child => child.type !== 'space' && child.type !== 'comment');
                 if (first?.type === 'word' && first.value.startsWith('--')) reference(first.value, node.sourceIndex, inFallback);
-                else unresolved.push({ code: 'dynamic-value', detail: `${property}: 変数名を解決できません`, offset: baseOffset + node.sourceIndex });
+                else unresolved.push({ code: 'dynamic-value', detail: `${property}: 変数名を解決できません`, property, offset: baseOffset + node.sourceIndex });
 
                 const fallback = rest.slice(1);
                 if (isWhole && fallback.length > 0 && !containsReference(fallback)) {
@@ -122,7 +122,7 @@ export function analyzeValue(property: string, value: string, baseOffset: number
                 return;
             }
             if (!TRANSPARENT_FUNCTIONS.has(name) && !COLOR_FUNCTIONS.has(name) && category !== 'other') {
-                unresolved.push({ code: 'unsupported-function', detail: `${property}: ${node.value}()`, offset: baseOffset + node.sourceIndex });
+                unresolved.push({ code: 'unsupported-function', detail: `${property}: ${node.value}()`, property, offset: baseOffset + node.sourceIndex });
             }
             node.nodes.forEach(child => visit(child, inFallback));
             return;
@@ -132,7 +132,7 @@ export function analyzeValue(property: string, value: string, baseOffset: number
         const sassVariable = SASS_VARIABLE.exec(node.value);
         if (sassVariable) reference(sassVariable[1], node.sourceIndex, inFallback);
         else if (node.value.includes('#{')) {
-            unresolved.push({ code: 'dynamic-value', detail: `${property}: Sassの補間を解決できません`, offset: baseOffset + node.sourceIndex });
+            unresolved.push({ code: 'dynamic-value', detail: `${property}: Sassの補間を解決できません`, property, offset: baseOffset + node.sourceIndex });
         } else if (isWhole) return;
         else if (HEX.test(node.value) || (category === 'color' && NAMED_COLORS.has(node.value.toLowerCase()))) {
             literal('color', node.value, node.sourceIndex, inFallback);
