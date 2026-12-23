@@ -167,6 +167,19 @@ dslint fix --model gemini-2.5-flash
 dslint fix --files "src/**/*.{tsx,css}"
 ```
 
+### 既存アプリへの導入手順
+
+デザインシステム、Figma、`tokens.json`、APIキーがなくても始められます。
+
+1. **現状を調べる**: `dslint discover --format html --output ./reports/discovery.html`
+2. **ルールを決める**: `skills/design-system/SKILL.md`にルールを書き、`dslint rules extract`で候補を作り、人が`rules.json`で承認します。
+3. **比較する**: `dslint gap --output ./reports/gap.json`
+4. **基準を保存する**: `dslint baseline --input ./reports/gap.json --output ./design-baseline.json`。以降は`gap --baseline`で、増えた違反を確認します。
+
+`discover`と`gap`が書き込むのは、`--output`で指定したファイルだけです。レポートには、ファイル名、コンポーネント名、スタイルの値などの内部情報が含まれます。Gitで管理する場合や社外に共有する場合は、先に内容を確認してください。
+
+実アプリでの精度と実行時間は、リポジトリの`docs/adoption-check.md`に記録しています。
+
 ### discoverコマンド
 
 既存プロジェクトを読み取り専用で調査し、結果をJSONで出力します。`tokens.json`、Figma、AIのAPIキーは不要で、外部通信もしません。
@@ -198,9 +211,11 @@ dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
 
 静的に解決できなかった箇所は、違反でも問題なしでもなく、`unresolved`に記録します。
 
-- 動的なクラス名と`style`、CSS-in-JS、Sassの関数・mixin・マップ、Tailwindの任意値、解決できないimport
+- 動的なクラス名と`style`、CSS-in-JS（styled-components、Emotion、MUIの`styled`や`sx`など）、JSX内の`<style>`、Sassの関数・mixin・マップ、Tailwindの任意値、解決できないimport
 - LessとSass（インデント構文）は未対応です。
 - `theme.ts`のように、スタイルとして使われていない場所にある色の文字列は抽出しません。
+- `<Icon color="#fff">`のように、コンポーネントのpropsへ渡す色と、`element.style.color = …`のようなDOM操作は抽出しません。
+- Tailwindの通常のユーティリティクラス（`p-4`など）は記録しません。Tailwindを使っている場合は警告を表示します。
 - `width`などの寸法、位置、枠線の太さは対象外です。
 - 別ファイルの型を使うpropsは読み切れないため、`propsResolved: false`になります。
 - `tsconfig.json`の`extends`はたどりません。

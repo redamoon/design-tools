@@ -39,6 +39,11 @@ export type ScriptScan = {
 const UNITLESS = new Set(['line-height', 'font-weight', 'opacity', 'z-index', 'flex', 'flex-grow', 'flex-shrink', 'order', 'zoom',
     'animation-iteration-count', 'aspect-ratio', 'column-count', 'columns', 'fill-opacity', 'stroke-opacity', 'grid-row', 'grid-column', 'scale']);
 const CLASS_HELPERS = new Set(['clsx', 'cx', 'cn', 'classnames', 'classNames', 'twMerge']);
+/** 値がそのまま描画に使われるSVGの属性 */
+const SVG_STYLE_ATTRIBUTES = new Set(['fill', 'stroke', 'stopColor', 'floodColor', 'lightingColor']);
+const CSS_IN_JS_MODULE = /^(?:styled-components|@emotion\/|@linaria\/|styled-jsx|@vanilla-extract\/|@stitches\/|@stylexjs\/)/;
+const MUI_MODULE = /^(?:@mui|@material-ui)\//;
+const MUI_STYLE_FUNCTIONS = new Set(['styled', 'css', 'keyframes', 'makeStyles', 'withStyles', 'createStyles', 'createTheme', 'createMuiTheme', 'extendTheme']);
 const CSS_MODULE = /\.module\.(?:css|scss|sass|less)$/;
 
 const kebab = (name: string) => name.startsWith('--') ? name : name.replace(/^ms(?=[A-Z])/, '-ms').replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
@@ -274,22 +279,26 @@ export function scanScript(file: SourceFile): ScriptScan {
                 report('dynamic-style', key ? `${key}: 値を静的に解決できません` : 'styleの展開または動的なキーを解決できません', member, key ?? undefined);
                 continue;
             }
-            const dynamic: ts.Node[] = [];
-            for (const value of staticValues(member.initializer, dynamic)) {
-                const text = value.numeric && !UNITLESS.has(key) && !key.startsWith('--') && Number(value.text) !== 0 ? `${value.text}px` : value.text;
-                if (key.startsWith('--')) {
-                    result.tokens.push({
-                        status: 'observed', kind: 'definition', category: categoryOfDefinition(key, text), property: null,
-                        name: key, value: text, inFallback: false, location: locate(member.getStart(source))
-                    });
-                }
-                const analysis = analyzeValue(key, text, 0);
-                const at = (offset: number) => locate(value.exact ? value.offset + offset : value.offset);
-                for (const { offset, ...item } of analysis.observations) result.tokens.push({ status: 'observed', ...item, location: at(offset) });
-                for (const { offset, ...item } of analysis.unresolved) result.unresolved.push({ ...item, location: at(offset) });
-            }
-            for (const node of dynamic) report('dynamic-style', `${key}: 値を静的に解決できません`, node, key);
+            scanStyleValue(key, member.initializer, member);
         }
+    }
+
+    function scanStyleValue(key: string, expression: ts.Expression, owner: ts.Node): void {
+        const dynamic: ts.Node[] = [];
+        for (const value of staticValues(expression, dynamic)) {
+            const text = value.numeric && !UNITLESS.has(key) && !key.startsWith('--') && Number(value.text) !== 0 ? `${value.text}px` : value.text;
+            if (key.startsWith('--')) {
+                result.tokens.push({
+                    status: 'observed', kind: 'definition', category: categoryOfDefinition(key, text), property: null,
+                    name: key, value: text, inFallback: false, location: locate(owner.getStart(source))
+                });
+            }
+            const analysis = analyzeValue(key, text, 0);
+            const at = (offset: number) => locate(value.exact ? value.offset + offset : value.offset);
+            for (const { offset, ...item } of analysis.observations) result.tokens.push({ status: 'observed', ...item, location: at(offset) });
+            for (const { offset, ...item } of analysis.unresolved) result.unresolved.push({ ...item, location: at(offset) });
+        }
+        for (const node of dynamic) report('dynamic-style', `${key}: 値を静的に解決できません`, node, key);
     }
 
     const scannedObjects = new Set<ts.Node>();
@@ -341,6 +350,7 @@ export function scanScript(file: SourceFile): ScriptScan {
         const tag = element.tagName.getText(source);
         const props: string[] = [];
         let hasSpread = false;
+        if (tag === 'style') report('css-in-js', 'style要素の中は解析していません', element);
         for (const attribute of element.attributes.properties) {
             if (ts.isJsxSpreadAttribute(attribute)) {
                 hasSpread = true;
@@ -353,6 +363,8 @@ export function scanScript(file: SourceFile): ScriptScan {
             if (!expression) continue;
             if (name === 'style') scanStyle(expression);
             else if (name === 'className' || name === 'class') scanClassName(expression);
+            else if (name === 'sx' || (name === 'css' && !ts.isStringLiteral(expression))) report('css-in-js', `${name}属性のスタイルは解析していません`, attribute);
+            else if (SVG_STYLE_ATTRIBUTES.has(name) && !isComponentName(tag)) scanStyleValue(kebab(name), expression, attribute);
         }
         if (isComponentName(tag) || tag.includes('.')) {
             result.usages.push({ tag, offset: element.getStart(source), renderedBy, jsxParent, props, hasSpread });
@@ -360,9 +372,11 @@ export function scanScript(file: SourceFile): ScriptScan {
     }
 
     const isStyledTag = (node: ts.Expression): boolean => {
-        const root = node.getText(source).split(/[.(<]/)[0];
-        const module = result.imports.get(root)?.module ?? '';
-        return /^(?:styled-components|@emotion\/|@linaria\/|styled-jsx)/.test(module);
+        let root = node;
+        while (ts.isPropertyAccessExpression(root) || ts.isCallExpression(root)) root = root.expression;
+        const binding = ts.isIdentifier(root) ? result.imports.get(root.text) : undefined;
+        if (!binding) return false;
+        return CSS_IN_JS_MODULE.test(binding.module) || (MUI_MODULE.test(binding.module) && (MUI_STYLE_FUNCTIONS.has(binding.imported) || binding.module.endsWith('/styled')));
     };
 
     const visit = (node: ts.Node, renderedBy: string | null, jsxParent: string | null): void => {
@@ -381,7 +395,7 @@ export function scanScript(file: SourceFile): ScriptScan {
             parent = null;
         } else if (ts.isTaggedTemplateExpression(node) && isStyledTag(node.tag)) {
             report('css-in-js', 'CSS-in-JSのテンプレートは解析していません', node);
-        } else if (ts.isCallExpression(node) && isStyledTag(node.expression) && node.arguments.some(argument => ts.isObjectLiteralExpression(argument))) {
+        } else if (ts.isCallExpression(node) && isStyledTag(node.expression) && node.arguments.some(argument => ts.isObjectLiteralExpression(argument) || ts.isArrowFunction(argument) || ts.isFunctionExpression(argument))) {
             report('css-in-js', 'CSS-in-JSのオブジェクトは解析していません', node);
         }
         ts.forEachChild(node, child => visit(child, component, parent));
