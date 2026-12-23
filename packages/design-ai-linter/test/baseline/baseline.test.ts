@@ -177,4 +177,28 @@ describe('dslint baseline', () => {
         write('other.json', '{}');
         expect(cli('gap', '--baseline', 'other.json').stderr).toContain('dslint baseline');
     });
+
+    it('--fail-on-newは、既存の違反だけなら0、新規の違反は2、確認できなければ3にする', () => {
+        cli('gap', '-o', 'gap.json');
+        cli('baseline', '-i', 'gap.json', '-o', 'base.json');
+        const gate = (...args: string[]) => cli('gap', '--baseline', 'base.json', '--fail-on-new', '-o', 'out.json', '--force', ...args);
+        expect(gate().status).toBe(0);
+        expect(cli('gap', '--fail-on-new').status).toBe(1);
+
+        write('src/new.css', '.n { color: #333; }');
+        expect(gate().status).toBe(2);
+        expect(JSON.parse(fs.readFileSync(at('out.json'), 'utf-8')).comparison.statistics.new).toBe(1);
+        expect(cli('gap', '--baseline', 'base.json', '-o', 'out.json', '--force').status).toBe(0);
+        // レポートを書き込めない場合は、新規の違反があっても実行エラーとして扱う
+        expect(cli('gap', '--baseline', 'base.json', '--fail-on-new', '-o', 'out.json').status).toBe(1);
+
+        write('src/new.css', '.n { color: #333; ');
+        const broken = gate();
+        expect(broken.status).toBe(3);
+        expect(broken.stderr).toContain('src/new.css');
+        fs.rmSync(at('src/new.css'));
+
+        editRules(({ rules }) => { rules[0].status = 'draft'; });
+        expect(gate().status).toBe(3);
+    });
 });

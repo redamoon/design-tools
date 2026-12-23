@@ -1,9 +1,10 @@
 import { createHash } from 'crypto';
 import picomatch from 'picomatch';
 import { AnalysisResult, TokenObservation } from '../analysis/schema';
-import { categoryOf } from '../discovery/scanners/cssValue';
+import { categoryOf, categoryOfDefinition } from '../discovery/scanners/cssValue';
 import { ResolvedRule } from '../registry/ruleRegistry';
 import { Rule } from '../registry/schema';
+import type { Token } from '../types';
 import { Finding } from './schema';
 
 type Draft = Omit<Finding, 'fingerprint' | 'occurrence' | 'ruleId' | 'severity' | 'expected'> & { identity: unknown[] };
@@ -17,11 +18,25 @@ function normalizeValue(value: string): string {
     return /^#[0-9a-f]{3,4}$/.test(text) ? `#${[...text.slice(1)].map(c => c + c).join('')}` : text;
 }
 
-function evaluateTokens(categories: string[], discovery: AnalysisResult): Draft[] {
+/** Figmaなどから書き出したトークンを、値で引けるようにする。用途を判断できないものは使わない */
+function externalCandidates(tokens: Token[]): Map<string, Finding['candidates']> {
+    const byValue = new Map<string, Finding['candidates']>();
+    for (const { name, rawValue } of tokens) {
+        if (typeof rawValue !== 'string' && typeof rawValue !== 'number') continue;
+        const value = typeof rawValue === 'number' ? `${rawValue}px` : rawValue;
+        const category = categoryOfDefinition(name.replace(/\./g, '-'), value);
+        if (category === 'other') continue;
+        const key = `${category} ${normalizeValue(value)}`;
+        byValue.set(key, [...(byValue.get(key) ?? []), { name, path: null, line: null }]);
+    }
+    return byValue;
+}
+
+function evaluateTokens(categories: string[], discovery: AnalysisResult, externalTokens: Token[]): Draft[] {
     const tokens = discovery.inventory.tokens ?? [];
     const drafts: Draft[] = [];
     const defined = new Set<string>();
-    const definitionsByValue = new Map<string, Finding['candidates']>();
+    const definitionsByValue = externalCandidates(externalTokens);
     for (const token of tokens) {
         if (token.kind !== 'definition') continue;
         defined.add(token.name!);
@@ -91,14 +106,14 @@ function applyScope(rule: Rule, drafts: Draft[]): Draft[] {
 }
 
 /** 1つのルールを評価する。承認されていないルールは評価しない */
-export function evaluateRule({ state, rule, enforceable }: ResolvedRule, discovery: AnalysisResult): Finding[] {
+export function evaluateRule({ state, rule, enforceable }: ResolvedRule, discovery: AnalysisResult, externalTokens: Token[] = []): Finding[] {
     if (!rule) return [];
     let drafts: Draft[] = [];
     if (state === 'needs-review' || (state === 'missing' && ['approved', 'needs-review'].includes(rule.status))) {
         drafts = [wholeRule('unknown', 'rule-changed', state === 'missing' ? '承認したルールの文章がSKILL.mdに見つからない' : '承認後にルールの文章が変わったため、再確認が必要')];
     } else if (state === 'approved') {
         drafts = enforceable && rule.evaluation.type === 'deterministic'
-            ? applyScope(rule, evaluateTokens(rule.evaluation.categories, discovery))
+            ? applyScope(rule, evaluateTokens(rule.evaluation.categories, discovery, externalTokens))
             : [wholeRule('review', 'manual-review', '自動では判定できないため、人の確認が必要')];
     }
 

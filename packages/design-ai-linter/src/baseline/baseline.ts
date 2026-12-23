@@ -122,6 +122,7 @@ export function compareWithBaseline(gap: Omit<GapResult, 'comparison'>, baseline
     return {
         baseline: { generatedAt: baseline.generatedAt, toolVersion: baseline.tool.version },
         notices,
+        newFailures: current.failures.filter(path => !baseline.failures.includes(path)),
         changes,
         statistics: { new: count('new'), existing: count('existing'), resolved: count('resolved'), unverified: count('unverified') }
     };

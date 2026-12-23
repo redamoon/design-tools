@@ -3,7 +3,7 @@ import { AnalysisResult } from '../analysis/schema';
 import { Comparison, GapResult, Summary } from '../gap/schema';
 import { CLIENT_SCRIPT } from './htmlClient';
 import { STYLE } from './htmlStyle';
-import { CATEGORY_LABELS, CHANGE_LABELS, CHANGE_REASON_LABELS, formatLocation, formatRate, KIND_LABELS, RULE_STATE_LABELS, SEVERITY_LABELS, VERDICT_LABELS } from './labels';
+import { CATEGORY_LABELS, CHANGE_LABELS, CHANGE_REASON_LABELS, formatCandidate, formatLocation, formatRate, KIND_LABELS, RULE_STATE_LABELS, SEVERITY_LABELS, VERDICT_LABELS } from './labels';
 import type { Report } from './loadReport';
 
 export const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -46,7 +46,7 @@ function clientData(discovery: AnalysisResult, gap: GapResult | null) {
             verdict: finding.verdict, severity: finding.severity, category: finding.category, ruleId: finding.ruleId,
             property: finding.property, actual: finding.actual, expected: finding.expected, detail: finding.detail,
             path: finding.location?.path ?? null, place: formatLocation(finding.location), source: sourceOf.get(finding.ruleId) ?? null,
-            candidates: finding.candidates.map(({ name, path, line }) => `${name}（${path}:${line}）`).join('、'),
+            candidates: finding.candidates.map(formatCandidate).join('、'),
             fingerprint: finding.fingerprint, index: finding.occurrence.index, total: finding.occurrence.total
         }))),
         changes: gap?.comparison && pack(gap.comparison.changes.map(change => ({
