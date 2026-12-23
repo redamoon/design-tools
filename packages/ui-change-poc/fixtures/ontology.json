@@ -1,0 +1,38 @@
+{
+  "purposes": [
+    { "id": "search", "label": "検索", "description": "語句を入力して、一覧の中から該当するものを探す" },
+    { "id": "short-text", "label": "短い文字の入力", "description": "名前など、1行の自由な文字を入力する" },
+    { "id": "long-text", "label": "長い文章の入力", "description": "複数行の自由な文章を入力する" },
+    { "id": "choose-one", "label": "1つ選ぶ", "description": "決まった候補の中から1つを選ぶ" },
+    { "id": "agree", "label": "同意・複数選択", "description": "送信するまで反映されない、オンとオフの選択" },
+    { "id": "toggle-setting", "label": "設定の切り替え", "description": "操作するとすぐに反映される、設定のオンとオフ" },
+    { "id": "main-action", "label": "主な操作", "description": "登録や保存など、取り消せるか影響の小さい操作を実行する" },
+    { "id": "destructive-action", "label": "取り消せない操作", "description": "削除や解約など、元に戻せない操作を実行する" },
+    { "id": "confirm", "label": "確認・中断", "description": "作業を止めて、内容の確認や判断を求める" },
+    { "id": "transient-notice", "label": "一時的な通知", "description": "操作が完了したことを、作業を止めずに短く知らせる" },
+    { "id": "persistent-notice", "label": "残る警告", "description": "障害や期限など、解決するまで目立たせる必要がある内容を知らせる" },
+    { "id": "switch-view", "label": "表示の切り替え", "description": "同じ画面の中で、内容の種類を切り替える" },
+    { "id": "page-move", "label": "ページ移動", "description": "件数の多い一覧を、分割したページの間で移動する" },
+    { "id": "group-actions", "label": "操作をまとめる", "description": "画面の操作や絞り込みを、横に並べてまとめる" }
+  ],
+  "components": {
+    "src/ui/index.tsx#TextField": ["short-text"],
+    "src/ui/index.tsx#TextArea": ["long-text"],
+    "src/ui/index.tsx#SearchField": ["search"],
+    "src/ui/index.tsx#LegacySearchBox": ["search"],
+    "src/ui/index.tsx#Select": ["choose-one"],
+    "src/ui/index.tsx#Checkbox": ["agree"],
+    "src/ui/index.tsx#Switch": ["toggle-setting"],
+    "src/ui/index.tsx#Button": ["main-action"],
+    "src/ui/index.tsx#DangerButton": ["destructive-action"],
+    "src/ui/index.tsx#Dialog": ["confirm"],
+    "src/ui/index.tsx#Toast": ["transient-notice"],
+    "src/ui/index.tsx#Banner": ["persistent-notice"],
+    "src/ui/index.tsx#Tabs": ["switch-view"],
+    "src/ui/index.tsx#Pagination": ["page-move"],
+    "src/ui/index.tsx#Toolbar": ["group-actions"]
+  },
+  "constraints": [
+    { "id": "no-legacy-search", "type": "forbidden-component", "component": "src/ui/index.tsx#LegacySearchBox", "reason": "ラベルがなく、廃止予定のため" }
+  ]
+}

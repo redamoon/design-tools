@@ -1,0 +1,29 @@
+{
+  "note": "正解ラベルは検証用に作成したもの。実測の前に、人が内容を確認すること。expectedがnullの要求は、該当する部品がなく保留が正解",
+  "cases": [
+    { "id": "search-1", "request": "顧客一覧から名前で絞り込めるようにしたい", "expected": "SearchField" },
+    { "id": "search-2", "request": "キーワードで記事を探す入力欄を上部に置く", "expected": "SearchField" },
+    { "id": "search-3", "request": "商品コードを打ち込んで該当商品を見つけたい", "expected": "SearchField" },
+    { "id": "text-1", "request": "会員登録で氏名を入力してもらう", "expected": "TextField" },
+    { "id": "text-2", "request": "プロジェクトの名前を変更できる欄", "expected": "TextField" },
+    { "id": "area-1", "request": "問い合わせ内容を自由に詳しく書いてもらう", "expected": "TextArea" },
+    { "id": "select-1", "request": "お届け先の都道府県を選んでもらう", "expected": "Select" },
+    { "id": "select-2", "request": "並び順を「新しい順」「安い順」「人気順」から決める", "expected": "Select" },
+    { "id": "check-1", "request": "送信前に利用規約へ同意してもらう", "expected": "Checkbox" },
+    { "id": "switch-1", "request": "通知を受け取るかどうかを、その場で切り替えたい", "expected": "Switch" },
+    { "id": "switch-2", "request": "ダークモードをすぐに有効にできる設定", "expected": "Switch" },
+    { "id": "button-1", "request": "入力した内容で新規登録を実行する", "expected": "Button" },
+    { "id": "button-2", "request": "下書きを保存する操作", "expected": "Button" },
+    { "id": "danger-1", "request": "アカウントを完全に消去する操作", "expected": "DangerButton" },
+    { "id": "danger-2", "request": "復元できない形でデータを破棄する", "expected": "DangerButton" },
+    { "id": "dialog-1", "request": "実行の前に、本当に進めてよいか立ち止まって判断してもらう", "expected": "Dialog" },
+    { "id": "toast-1", "request": "保存が終わったことをさりげなく伝える", "expected": "Toast" },
+    { "id": "banner-1", "request": "システム障害が続いていることを画面上部で示し続ける", "expected": "Banner" },
+    { "id": "tabs-1", "request": "同じ画面で「概要」「履歴」「設定」を行き来する", "expected": "Tabs" },
+    { "id": "page-1", "request": "1000件の一覧を50件ずつ送って見る", "expected": "Pagination" },
+    { "id": "none-1", "request": "売上の推移を折れ線グラフで見せる", "expected": null },
+    { "id": "none-2", "request": "地図上で店舗の場所を示す", "expected": null },
+    { "id": "none-3", "request": "画像ファイルをドラッグしてアップロードする", "expected": null },
+    { "id": "none-4", "request": "日付をカレンダーから選ぶ", "expected": null }
+  ]
+}
