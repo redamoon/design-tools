@@ -1,0 +1,14 @@
+{
+  "id": "add-search",
+  "request": "顧客一覧から名前で絞り込めるようにしたい",
+  "operations": [
+    {
+      "op": "insert",
+      "file": "src/App.tsx",
+      "componentId": "src/ui/index.tsx#SearchField",
+      "anchor": { "tag": "Toolbar" },
+      "position": "first-child",
+      "props": { "label": { "literal": "顧客を検索" }, "value": { "ref": "query" }, "onChange": { "ref": "setQuery" } }
+    }
+  ]
+}

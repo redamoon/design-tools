@@ -1,0 +1,13 @@
+{
+  "id": "move-register",
+  "request": "登録ボタンを一覧の上のツールバーに移動したい",
+  "operations": [
+    {
+      "op": "move",
+      "file": "src/App.tsx",
+      "source": { "tag": "Button", "text": "登録" },
+      "anchor": { "tag": "Toolbar" },
+      "position": "last-child"
+    }
+  ]
+}
