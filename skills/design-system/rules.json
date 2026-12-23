@@ -1,0 +1,130 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "rule-registry",
+  "skill": {
+    "path": "skills/design-system/SKILL.md",
+    "name": "design-system-guardian",
+    "version": "1.0.0",
+    "hash": "sha256:1dce5c083869b784ddff1102b4d14edbc5c3869a23d744985d14eaf15a8c52c7"
+  },
+  "rules": [
+    {
+      "id": "skill-7f906428",
+      "status": "draft",
+      "severity": "error",
+      "appliesTo": {
+        "include": [],
+        "exclude": []
+      },
+      "evaluation": {
+        "type": "deterministic",
+        "check": "no-hardcoded-token",
+        "categories": [
+          "color",
+          "spacing",
+          "typography",
+          "radius",
+          "shadow"
+        ]
+      },
+      "source": {
+        "section": [
+          "Design System Guardian Skill",
+          "Non-negotiable Rules"
+        ],
+        "startLine": 22,
+        "endLine": 22,
+        "text": "トークンをハードコードしない（色、スペーシング、タイポ、radius、shadow）。",
+        "hash": "sha256:7f9064287f475ff2a6569c08c18f3f7a154732d3b47f837dd15c64792faeb229"
+      }
+    },
+    {
+      "id": "skill-5adcadd9",
+      "status": "draft",
+      "severity": "error",
+      "appliesTo": {
+        "include": [],
+        "exclude": []
+      },
+      "evaluation": {
+        "type": "review"
+      },
+      "source": {
+        "section": [
+          "Design System Guardian Skill",
+          "Non-negotiable Rules"
+        ],
+        "startLine": 23,
+        "endLine": 23,
+        "text": "Semantic namingを優先する（見た目名より役割名）。",
+        "hash": "sha256:5adcadd942bb999ef62503e0513423fb48040015a30da80b94de750761bb2ad6"
+      }
+    },
+    {
+      "id": "skill-3bdcd716",
+      "status": "draft",
+      "severity": "error",
+      "appliesTo": {
+        "include": [],
+        "exclude": []
+      },
+      "evaluation": {
+        "type": "review"
+      },
+      "source": {
+        "section": [
+          "Design System Guardian Skill",
+          "Non-negotiable Rules"
+        ],
+        "startLine": 24,
+        "endLine": 24,
+        "text": "コンポーネントのvariant / size / stateの整合性を必ず確認する。",
+        "hash": "sha256:3bdcd716d14eacc64153e30ebab366603151d11fa97ed9546528dae3145e0f8a"
+      }
+    },
+    {
+      "id": "skill-834a2019",
+      "status": "draft",
+      "severity": "error",
+      "appliesTo": {
+        "include": [],
+        "exclude": []
+      },
+      "evaluation": {
+        "type": "review"
+      },
+      "source": {
+        "section": [
+          "Design System Guardian Skill",
+          "Non-negotiable Rules"
+        ],
+        "startLine": 25,
+        "endLine": 25,
+        "text": "アクセシビリティ（ラベル、キーボード操作、コントラスト）を最小要件として扱う。",
+        "hash": "sha256:834a20199e1f562c7b82275353f5dc138fa63c0ed23fd1b14738052d2263813a"
+      }
+    },
+    {
+      "id": "skill-0c1b29a3",
+      "status": "draft",
+      "severity": "error",
+      "appliesTo": {
+        "include": [],
+        "exclude": []
+      },
+      "evaluation": {
+        "type": "review"
+      },
+      "source": {
+        "section": [
+          "Design System Guardian Skill",
+          "Non-negotiable Rules"
+        ],
+        "startLine": 26,
+        "endLine": 26,
+        "text": "実装変更時は利用者向けドキュメント（README/usage）を更新する。",
+        "hash": "sha256:0c1b29a3b6307bdb53849b229a25f5d9ff8e5a1def81c349e255c3567a8792f7"
+      }
+    }
+  ]
+}

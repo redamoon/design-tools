@@ -221,6 +221,42 @@ dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
 
 **終了コード**: レポートを生成できれば0、できなければ1です。一部のファイルを読み取れなかった場合も0なので、`failures`と`warnings`を確認してください。
 
+### rulesコマンド
+
+`SKILL.md`に書かれたルールを読み取り、承認状態を`rules.json`で管理します。AIのAPIキーは不要です。違反の判定はまだ行いません。
+
+```bash
+# ルールの候補をrules.jsonに追加（すべて未承認）
+dslint rules extract
+
+# 状態を確認（SKILL.mdの変更が反映されていなければ終了コード1）
+dslint rules check
+
+# ファイルの場所を指定（プロジェクトからの相対パス）
+dslint rules extract --skill docs/SKILL.md --rules docs/rules.json
+```
+
+既定の場所は`skills/design-system/`です。「Rules」「ルール」「原則」などを含む見出しの下にある箇条書きを、1項目1ルールとして読み取ります。段落や表は読み取らず、行番号を表示します。
+
+**承認の手順**
+
+1. `dslint rules extract`を実行します。
+2. `rules.json`の`severity`（重要度）、`appliesTo`（対象ファイル）、`evaluation`（判定方法）を確認します。いずれも文章から作った案です。
+3. 採用するルールの`status`を`approved`に、採用しないルールは`rejected`に書き換えます。`id`は分かりやすい名前に変更できます。
+
+コマンドが`approved`を設定することはありません。
+
+| 状態 | 意味 |
+|---|---|
+| `approved` | 承認済みで、文章も承認時のまま |
+| `draft` | 未承認 |
+| `rejected` | 不採用 |
+| `needs-review` | 承認または不採用にした後で、文章か見出しが変わった |
+| 元の文章なし | `SKILL.md`から削除された、または大きく書き換えられた |
+| 未登録 | `SKILL.md`にあるが、`rules.json`にない |
+
+自動判定に使うのは、`approved`で、`evaluation.type`が`deterministic`のルールだけです。`review`のルールは人が確認します。
+
 ### カスタムプロンプトの実行
 
 カスタムプロンプトファイルを使用して、AIにトークン分析を実行させることができます。これは設定ファイルを使わずに、単発でAI分析を実行したい場合に便利です：
