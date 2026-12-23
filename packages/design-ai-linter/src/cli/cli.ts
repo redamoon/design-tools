@@ -9,6 +9,7 @@ import dotenv from 'dotenv';
 import { registerDiscoverCommand } from '../discovery/command';
 import { registerGapCommand } from '../gap/command';
 import { registerRulesCommand } from '../registry/command';
+import { registerReportCommand } from '../report/command';
 
 // Load .env from project root, regardless of where the command is run from
 // Try to find project root by looking for pnpm-workspace.yaml or package.json with dslint bin
@@ -50,7 +51,7 @@ const currentEnvPath = path.join(process.cwd(), '.env');
 
 // Try project root first, then current directory
 // 外部サービスを使わないコマンドでは、.envを読み込まない
-if (['discover', 'rules', 'gap'].includes(process.argv[2])) {
+if (['discover', 'rules', 'gap', 'report'].includes(process.argv[2])) {
     // Nothing to load
 } else if (fsSync.existsSync(rootEnvPath)) {
     dotenv.config({ path: rootEnvPath });
@@ -544,5 +545,6 @@ program
 registerDiscoverCommand(program, version);
 registerRulesCommand(program);
 registerGapCommand(program, version);
+registerReportCommand(program);
 
 program.parse(process.argv);
