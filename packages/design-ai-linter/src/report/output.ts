@@ -9,6 +9,7 @@ export const formatOption = (choices: ReportFormat[], fallback: ReportFormat) =>
 
 export async function render(report: Report, format: ReportFormat): Promise<string> {
     if (format === 'html') return (await import('./htmlReport')).renderHtml(report);
+    if (format === 'markdown') return (await import('./markdownReport')).renderMarkdown(report);
     return JSON.stringify(report, null, 2) + '\n';
 }
 

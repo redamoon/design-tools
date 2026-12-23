@@ -1,4 +1,4 @@
-import type { Finding, GapResult, Verdict } from '../gap/schema';
+import type { Change, Finding, GapResult, Verdict } from '../gap/schema';
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
     fail: '違反', review: '要確認', unknown: '評価不能', pass: '適合', 'not-applicable': '適用外'
@@ -9,6 +9,13 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 export const RULE_STATE_LABELS: Record<GapResult['rules'][number]['state'], string> = {
     approved: '承認済み', draft: '未承認', rejected: '不採用', 'needs-review': '要再確認', missing: '元の文章なし', unregistered: '未登録'
+};
+export const CHANGE_LABELS: Record<Change['status'], string> = { new: '新規', unverified: '比較不能', existing: '既存', resolved: '解消' };
+export const CHANGE_REASON_LABELS: Record<NonNullable<Change['reason']>, string> = {
+    'rule-changed': 'ルールが変わったため',
+    'not-in-baseline': 'ベースラインの作成時に解析していないファイルのため',
+    'not-analyzed': '今回は解析していないファイルのため',
+    'became-unknown': '同じファイルに評価できない箇所が増えたため'
 };
 export const KIND_LABELS = { definition: '定義', reference: '参照', literal: '生の値' } as const;
 

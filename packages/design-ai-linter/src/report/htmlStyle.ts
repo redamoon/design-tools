@@ -38,6 +38,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .verdict-review::before{content:"!";background:var(--review)}
 .verdict-unknown::before{content:"?";background:var(--unknown)}
 .verdict-not-applicable::before{content:"–"}
+.change-new::before{content:"＋";background:var(--fail);color:#fff}
+.change-existing::before{content:"＝"}
+.change-resolved::before{content:"✓";background:var(--pass)}
+.change-unverified::before{content:"?";background:var(--unknown)}
 .kind-definition::before,.kind-reference::before,.kind-literal::before,.origin-local::before,.origin-external::before,.state::before{display:none}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .filters label{font-size:14px;color:var(--sub)}

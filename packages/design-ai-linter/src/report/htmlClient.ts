@@ -127,6 +127,28 @@ export const CLIENT_SCRIPT = String.raw`
     });
   }
 
+  if (data.changes) {
+    var statuses = Object.keys(labels.status);
+    mount('changes', unpack(data.changes).sort(function (a, b) { return statuses.indexOf(a.status) - statuses.indexOf(b.status); }), {
+      text: function (c) { return [c.ruleId, c.property || '', c.actual || '', c.place]; },
+      fields: {
+        status: function (c) { return c.status; },
+        severity: function (c) { return c.severity || 'none'; },
+        category: function (c) { return c.category || 'none'; },
+        file: function (c) { return c.path; }
+      },
+      row: function (c) {
+        return row([badge('change', c.status, labels.status[c.status]), el('code', 'what', c.property + ': ' + c.actual), el('span', 'where', c.place)], function () {
+          return [facts([
+            ['比較できない理由', c.reason], ['場所', c.isCurrent ? '現在のコード' : 'ベースライン作成時のコード'], ['ルールID', c.ruleId],
+            ['重要度', labels.severity[c.severity] || '未設定'], ['カテゴリ', labels.category[c.category]],
+            ['注意', c.ambiguous ? '同じ内容が複数あるため、どれが増減したかは特定できません' : null]
+          ])];
+        });
+      }
+    });
+  }
+
   var groups = new Map();
   unpack(data.tokens).forEach(function (t) {
     var key = JSON.stringify([t.kind, t.category, t.kind === 'definition' ? t.name + ': ' + t.value : t.value || t.name]);

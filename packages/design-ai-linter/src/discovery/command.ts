@@ -8,7 +8,7 @@ export function registerDiscoverCommand(program: Command, version: string): void
         .command('discover')
         .description('Discover UI assets in an existing project (read-only, no tokens or API keys required)')
         .option('-p, --project <path>', 'project directory', '.')
-        .addOption(formatOption(['json', 'html'], 'json'))
+        .addOption(formatOption(['json', 'html', 'markdown'], 'json'))
         .option('-o, --output <path>', 'output file (default: stdout)')
         .option('--include <glob>', 'files to analyze, relative to the project (repeatable)', collect, [])
         .option('--exclude <glob>', 'additional files to exclude (repeatable)', collect, [])

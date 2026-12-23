@@ -1,9 +1,9 @@
 import { createHash } from 'crypto';
 import { AnalysisResult } from '../analysis/schema';
-import { GapResult, Summary } from '../gap/schema';
+import { Comparison, GapResult, Summary } from '../gap/schema';
 import { CLIENT_SCRIPT } from './htmlClient';
 import { STYLE } from './htmlStyle';
-import { CATEGORY_LABELS, formatLocation, formatRate, KIND_LABELS, RULE_STATE_LABELS, SEVERITY_LABELS, VERDICT_LABELS } from './labels';
+import { CATEGORY_LABELS, CHANGE_LABELS, CHANGE_REASON_LABELS, formatLocation, formatRate, KIND_LABELS, RULE_STATE_LABELS, SEVERITY_LABELS, VERDICT_LABELS } from './labels';
 import type { Report } from './loadReport';
 
 export const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -39,6 +39,7 @@ function clientData(discovery: AnalysisResult, gap: GapResult | null) {
             severity: { ...SEVERITY_LABELS, none: '未設定' },
             category: { ...CATEGORY_LABELS, none: '対象なし' },
             kind: KIND_LABELS,
+            status: CHANGE_LABELS,
             origin: { local: 'プロジェクト', external: '外部' }
         },
         findings: gap && pack(gap.findings.map(finding => ({
@@ -47,6 +48,11 @@ function clientData(discovery: AnalysisResult, gap: GapResult | null) {
             path: finding.location?.path ?? null, place: formatLocation(finding.location), source: sourceOf.get(finding.ruleId) ?? null,
             candidates: finding.candidates.map(({ name, path, line }) => `${name}（${path}:${line}）`).join('、'),
             fingerprint: finding.fingerprint, index: finding.occurrence.index, total: finding.occurrence.total
+        }))),
+        changes: gap?.comparison && pack(gap.comparison.changes.map(change => ({
+            status: change.status, reason: change.reason && CHANGE_REASON_LABELS[change.reason], ambiguous: change.ambiguous, isCurrent: change.isCurrent,
+            severity: change.severity, category: change.category, ruleId: change.ruleId, property: change.property, actual: change.actual,
+            path: change.location?.path ?? null, place: formatLocation(change.location)
         }))),
         tokens: pack((inventory.tokens ?? []).map(({ kind, category, property, name, value, inFallback, location }) =>
             ({ kind, category, property, name, value, inFallback, path: location.path, line: location.line }))),
@@ -90,7 +96,8 @@ function overview(discovery: AnalysisResult, gap: GapResult | null): string {
     const warnings = (gap ?? discovery).warnings;
     const figures = gap
         ? [figure('適合率（適合 ÷ 適合と違反）', formatRate(gap.statistics.complianceRate), true), figure('評価カバレッジ（判定できた割合）', formatRate(gap.statistics.coverage), true),
-            figure('違反', gap.statistics.fail, true)]
+            figure('違反', gap.statistics.fail, true),
+            ...(gap.comparison ? [figure('新規の違反', gap.comparison.statistics.new, true)] : [])]
         : [figure('生の値', statistics.tokens?.literal ?? '未解析', true), figure('変数の参照', statistics.tokens?.reference ?? '未解析', true),
             figure('変数の定義', statistics.tokens?.definition ?? '未解析', true)];
     return `<section id="overview"><h2>概要</h2>
@@ -98,6 +105,13 @@ function overview(discovery: AnalysisResult, gap: GapResult | null): string {
 ${gap ? verdictBar(gap.statistics) : '<p>このレポートは現状の調査結果です。ルールとの比較はしていないため、適合率はありません。比較するには<code>dslint gap</code>を使います。</p>'}
 ${warnings.length > 0 ? `<ul class="warnings">${warnings.map(({ message }) => `<li>${escapeHtml(message)}</li>`).join('')}</ul>` : ''}
 <dl class="figures">${figure('解析したファイル', statistics.files)}${figure('コンポーネント', statistics.components ?? '未解析')}${figure('解決できない箇所', statistics.unresolved)}${figure('解析の失敗', statistics.failures)}</dl></section>`;
+}
+
+function changesSection({ baseline, notices, statistics }: Comparison): string {
+    const counts = (['new', 'existing', 'resolved', 'unverified'] as const).map(status => figure(CHANGE_LABELS[status], statistics[status]));
+    return listSection('changes', 'ベースラインとの比較', `${escapeHtml(baseline.generatedAt)}時点の違反と比べた結果です。解消は、同じ条件で再評価して見つからなかったものだけです。`,
+        { status: '変化', severity: '重要度', category: 'カテゴリ', file: 'ファイル' },
+        `<dl class="figures">${counts.join('')}</dl>${notices.length > 0 ? `<ul class="warnings">${notices.map(notice => `<li>${escapeHtml(notice)}</li>`).join('')}</ul>` : ''}`);
 }
 
 function rulesSection(gap: GapResult): string {
@@ -154,6 +168,7 @@ export function renderHtml(report: Report): string {
     const sections: [string, string, string][] = [
         ['overview', '概要', overview(discovery, gap)],
         ...(gap ? [
+            ...(gap.comparison ? [['changes', '比較', changesSection(gap.comparison)]] : []),
             ['rules', 'ルール', rulesSection(gap)],
             ['gap', '判定', listSection('gap', '判定の一覧', 'コードとルールを比べた結果です。行を開くと根拠を確認できます。',
                 { verdict: '判定', severity: '重要度', category: 'カテゴリ', file: 'ファイル', rule: 'ルール' })]
