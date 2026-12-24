@@ -6,6 +6,7 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { registerBaselineCommand } from '../baseline/command';
 import { registerDiscoverCommand } from '../discovery/command';
 import { registerGapCommand } from '../gap/command';
 import { registerRulesCommand } from '../registry/command';
@@ -51,7 +52,7 @@ const currentEnvPath = path.join(process.cwd(), '.env');
 
 // Try project root first, then current directory
 // 外部サービスを使わないコマンドでは、.envを読み込まない
-if (['discover', 'rules', 'gap', 'report'].includes(process.argv[2])) {
+if (['discover', 'rules', 'gap', 'report', 'baseline'].includes(process.argv[2])) {
     // Nothing to load
 } else if (fsSync.existsSync(rootEnvPath)) {
     dotenv.config({ path: rootEnvPath });
@@ -546,5 +547,6 @@ registerDiscoverCommand(program, version);
 registerRulesCommand(program);
 registerGapCommand(program, version);
 registerReportCommand(program);
+registerBaselineCommand(program);
 
 program.parse(process.argv);

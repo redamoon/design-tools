@@ -1,11 +1,13 @@
 import { SCHEMA_VERSION, TOOL_NAME } from '../analysis/schema';
+import { compareWithBaseline, loadBaseline } from '../baseline/baseline';
 import { discover, DiscoverOptions } from '../discovery/discover';
 import { loadRules, RuleOptions } from '../registry/ruleRegistry';
 import { evaluateRule } from './evaluate';
 import { GapResult, gapResultSchema, summarize } from './schema';
 
 /** 現状（コード）と、承認済みのルールを比較する。読み取り専用で、外部通信もしない */
-export async function analyzeGap(options: DiscoverOptions & RuleOptions): Promise<GapResult> {
+export async function analyzeGap(options: DiscoverOptions & RuleOptions & { baseline?: string }): Promise<GapResult> {
+    const baseline = options.baseline === undefined ? null : await loadBaseline(options.baseline);
     const loaded = await loadRules(options);
     const discovery = await discover(options);
 
@@ -23,7 +25,7 @@ export async function analyzeGap(options: DiscoverOptions & RuleOptions): Promis
     if (statistics.complianceRate === null) warnings.push({ code: 'no-compliance-rate', message: '自動判定できた箇所がないため、適合率は算出できません。' });
     warnings.push(...discovery.warnings);
 
-    return gapResultSchema.parse({
+    const result: Omit<GapResult, 'comparison'> = {
         schemaVersion: SCHEMA_VERSION,
         kind: 'gap',
         tool: { name: TOOL_NAME, version: options.toolVersion },
@@ -45,5 +47,6 @@ export async function analyzeGap(options: DiscoverOptions & RuleOptions): Promis
         findings,
         warnings,
         statistics
-    });
+    };
+    return gapResultSchema.parse({ ...result, comparison: baseline && compareWithBaseline(result, baseline) });
 }

@@ -305,6 +305,36 @@ dslint report --input ./reports/gap-analysis.json --format html --output ./repor
 - ソースコードの全文と絶対パスは含みませんが、ファイル名、コンポーネント名、スタイルの値、`SKILL.md`のルールの文章は含みます。共有する前に内容を確認してください。
 - レポートをGitで管理するかは、導入先で決めてください。`.gitignore`は変更しません。
 
+### Markdownレポート
+
+`discover`、`gap`、`report`に`--format markdown`を指定すると、同じ結果をMarkdownで出力します。一覧は種類ごとに100件までです。
+
+### ベースラインとの比較
+
+既存の違反が多いプロジェクトで、これから増えた違反だけを見分けるために使います。
+
+```bash
+# 現在の違反を基準として保存（--forceで更新）
+dslint gap --output ./reports/gap.json
+dslint baseline --input ./reports/gap.json --output ./design-baseline.json
+
+# 基準と比較
+dslint gap --baseline ./design-baseline.json --format html --output ./reports/gap.html
+```
+
+| 変化 | 意味 |
+|---|---|
+| 新規（`new`） | 基準になかった違反 |
+| 既存（`existing`） | 基準にもある違反。行がずれただけの場合も含む |
+| 解消（`resolved`） | 同じ条件で再評価し、見つからなかった違反 |
+| 比較不能（`unverified`） | ルールや対象範囲の変更、解析の失敗、評価できない箇所の増加により、比べられない違反 |
+
+- 比較するのは違反（`fail`）だけです。
+- ファイル名を変えると、元のファイルの違反は解消、新しいファイルの違反は新規になります。
+- ルールの`id`を変えると、比較不能になります。
+- 同じファイルに同じ違反が複数あり件数が変わった場合、増減の数は分かりますが、どれが増減したかは特定できません（`ambiguous`）。
+- 基準は`dslint baseline`を実行したときだけ保存します。Gitで管理するかは導入先で決めてください。
+
 ### カスタムプロンプトの実行
 
 カスタムプロンプトファイルを使用して、AIにトークン分析を実行させることができます。これは設定ファイルを使わずに、単発でAI分析を実行したい場合に便利です：
