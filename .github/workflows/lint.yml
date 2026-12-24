@@ -51,5 +51,10 @@ jobs:
       - name: Test skill scaffolder
         run: pnpm --filter @design-tools/create-design-system-skill test
 
+      - name: Test UI change PoC
+        run: |
+          pnpm --filter @design-tools/ui-change-poc typecheck
+          pnpm --filter @design-tools/ui-change-poc test
+
       - name: Build example
         run: pnpm --filter design-ai-linter-example build

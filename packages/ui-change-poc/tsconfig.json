@@ -1,0 +1,6 @@
+{
+  "extends": "../design-ai-linter/tsconfig.json",
+  "compilerOptions": { "rootDir": "..", "noEmit": true, "outDir": null },
+  "include": ["src/**/*", "test/**/*"],
+  "exclude": ["node_modules", "fixtures"]
+}

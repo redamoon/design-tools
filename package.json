@@ -15,7 +15,7 @@
     "build": "pnpm --filter @design-tools/design-ai-linter build",
     "start": "pnpm --filter @design-tools/design-ai-linter start",
     "dev": "pnpm --filter @design-tools/design-ai-linter dev",
-    "lint": "eslint packages/design-ai-linter/src packages/design-ai-linter/test",
+    "lint": "eslint packages/design-ai-linter/src packages/design-ai-linter/test packages/ui-change-poc/src packages/ui-change-poc/test",
     "test": "pnpm --filter @design-tools/design-ai-linter test",
     "test:run": "pnpm --filter @design-tools/design-ai-linter test:run",
     "prepare": "husky",
