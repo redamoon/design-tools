@@ -136,8 +136,8 @@ dslint lint --commit-diff HEAD~1..HEAD
 dslint lint --commit-diff main..HEAD
 
 # AIモデルを指定
-dslint lint --model gpt-4o
-dslint lint --model gemini-3-pro-preview
+dslint lint --model gpt-6-luna
+dslint lint --model gemini-3.5-flash-lite
 
 # JSONレポートを出力
 dslint lint --json ./report.json
@@ -161,7 +161,7 @@ dslint fix --staged
 dslint fix --commit-diff HEAD~1..HEAD
 
 # 特定のモデルを指定
-dslint fix --model gemini-2.5-flash
+dslint fix --model gemini-3.5-flash-lite
 
 # コードファイルパターンを指定
 dslint fix --files "src/**/*.{tsx,css}"
@@ -384,7 +384,7 @@ dslint lint --prompt-file prompt.md --prompt-output-json
 dslint lint --source ./custom-tokens.json --prompt-file prompt.md
 
 # 特定のモデルを指定
-dslint lint --prompt-file prompt.md --model gpt-4o
+dslint lint --prompt-file prompt.md --model gpt-6-luna
 ```
 
 **プロンプトファイルのプレースホルダー**:
@@ -430,32 +430,29 @@ dslint lint --commit-diff abc123..def456
 
 ## AIモデルの指定
 
-### 利用可能なモデル
+### 既定のモデル
 
-**OpenAI:**
-- `gpt-4o` (推奨)
-- `gpt-4-turbo`
-- `gpt-4-turbo-preview`
-- `gpt-3.5-turbo`
+| サービス | 既定のモデル |
+|---|---|
+| OpenAI | `gpt-6-luna` |
+| Gemini | `gemini-3.5-flash-lite` |
 
-**Gemini:**
-- `gemini-3-pro-preview` (推奨)
-- `gemini-2.5-flash`
-- `gemini-1.5-flash`
-- `gemini-pro`
+`--model`で、各サービスが提供するほかのモデルも指定できます。両方のAPIキーがある場合はOpenAIを使います。`gemini-`で始まるモデルを指定した場合はGeminiを使います。
+
+AIルールを実行すると、トークンの名前と値、対象ファイルの相対パスと先頭500文字を、使用するサービスに送信します。Geminiの無料枠では、送信した内容がGoogleの製品の改善に使われます（[料金ページ](https://aistudio.google.com/docs/pricing)、2026-12-25に確認）。社外に出せないコードでは注意してください。
 
 ### モデルの指定方法
 
 ```bash
 # 特定のモデルを指定
-dslint lint --model gpt-4o
-dslint fix --model gemini-3-pro-preview
+dslint lint --model gpt-6-luna
+dslint fix --model gemini-3.5-flash-lite
 
-# モデルを指定しない場合、デフォルトの優先順位で自動的に試行されます
+# 指定しない場合は、既定のモデルを使用
 dslint lint
 ```
 
-モデルを指定した場合でも、クォータ超過（429）やモデルが見つからない（404）エラーが発生した場合は、自動的に次のモデルにフォールバックします。
+利用枠の超過やモデルの提供終了で実行できない場合、別のモデルには自動で切り替えません。そのルールは「評価不能」として、理由とあわせて表示します。
 
 ## ルール
 

@@ -96,7 +96,7 @@ program
     .option('--prompt-output-json', 'output prompt response as JSON')
     .option('--staged', 'only check staged files')
     .option('--commit-diff <range>', 'only check files changed in commit range (e.g., "HEAD~1..HEAD" or "main..HEAD")')
-    .option('--model <name>', 'specify AI model name (e.g., "gpt-4o", "gpt-3.5-turbo", "gemini-2.5-flash")')
+    .option('--model <name>', 'specify AI model name (e.g., "gpt-6-luna", "gemini-3.5-flash-lite")')
     .action(async (opts) => {
         try {
             // Load config
@@ -305,7 +305,7 @@ program
     .option('--commit-diff <range>', 'only check files changed in commit range (e.g., "HEAD~1..HEAD" or "main..HEAD")')
     .option('--json <path>', 'output JSON report to file')
     .option('--pr-comment', 'output PR comment format')
-    .option('--model <name>', 'specify AI model name (e.g., "gpt-4o", "gpt-3.5-turbo", "gemini-2.5-flash")')
+    .option('--model <name>', 'specify AI model name (e.g., "gpt-6-luna", "gemini-3.5-flash-lite")')
     .action(async (opts) => {
         try {
             // Load config
