@@ -14,6 +14,7 @@ async function main() {
     const { values } = parseArgs({
         options: {
             judge: { type: 'string', multiple: true, default: ['mock'] },
+            cases: { type: 'string', default: 'eval/cases.json' },
             'jev-model': { type: 'string', default: 'jev-1.16.0' },
             'openai-model': { type: 'string' },
             'openai-price': { type: 'string' },
@@ -24,7 +25,7 @@ async function main() {
     });
     const discovery = await discover({ project: path.join(ROOT, 'fixtures/app'), toolVersion: 'poc' });
     const ontology = buildOntology(discovery, declarationSchema.parse(readJson('fixtures/ontology.json')));
-    const { cases } = casesSchema.parse(readJson('eval/cases.json'));
+    const { cases } = casesSchema.parse(readJson(values.cases));
     const minConfidence = Number(values['min-confidence']);
     if (!(minConfidence >= 0 && minConfidence <= 1)) throw new Error('--min-confidenceは0から1で指定してください');
 

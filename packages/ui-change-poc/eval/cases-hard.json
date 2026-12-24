@@ -1,0 +1,30 @@
+{
+  "note": "cases.jsonでは差が出なかったため、紛らわしい要求を集めたもの。正解ラベルは検証用に作成し、2026-12-24に人へ提示して、修正なしで実測したもの",
+  "cases": [
+    { "id": "h-check-1", "request": "メルマガを受け取るかどうかを、登録フォームの送信時にまとめて確定する", "expected": "Checkbox" },
+    { "id": "h-check-2", "request": "一覧の中から、まとめて処理したい行に印を付ける", "expected": "Checkbox" },
+    { "id": "h-switch-1", "request": "記事の公開・非公開を、保存の操作なしで反映させる", "expected": "Switch" },
+    { "id": "h-text-1", "request": "検索結果の画面に表示するタイトルを編集する", "expected": "TextField" },
+    { "id": "h-text-2", "request": "よく使う検索条件に名前を付けて残す", "expected": "TextField" },
+    { "id": "h-search-1", "request": "担当者が200人いるので、名字の一部を入れて候補を減らしたい", "expected": "SearchField" },
+    { "id": "h-select-1", "request": "検索の対象を「すべて」「タイトルのみ」「本文のみ」から指定する", "expected": "Select" },
+    { "id": "h-select-2", "request": "顧客一覧を、契約中・休止中・解約済みのどれかで絞る", "expected": "Select" },
+    { "id": "h-area-1", "request": "差し戻した理由を、経緯も含めて申請者に伝えられるようにする", "expected": "TextArea" },
+    { "id": "h-button-1", "request": "一覧に適用した絞り込みをすべて外す", "expected": "Button" },
+    { "id": "h-button-2", "request": "削除した項目をゴミ箱から元に戻す", "expected": "Button" },
+    { "id": "h-danger-1", "request": "退会の手続きを完了させる", "expected": "DangerButton" },
+    { "id": "h-danger-2", "request": "APIキーを無効にする。使用中のシステムはすぐに止まり、同じキーは二度と使えない", "expected": "DangerButton" },
+    { "id": "h-dialog-1", "request": "編集中に離れようとしたら、保存していない内容があると伝えて、どうするか決めてもらう", "expected": "Dialog" },
+    { "id": "h-dialog-2", "request": "削除ボタンを押した直後に、対象の名前を見せて間違いがないか確かめる", "expected": "Dialog" },
+    { "id": "h-toast-1", "request": "リンクをコピーできたことが分かるようにする", "expected": "Toast" },
+    { "id": "h-banner-1", "request": "お試し期間があと3日で終わることを、手続きするまで伝え続ける", "expected": "Banner" },
+    { "id": "h-banner-2", "request": "支払いに失敗しているので、カードを更新するまで気付けるようにする", "expected": "Banner" },
+    { "id": "h-tabs-1", "request": "設定画面が長いので、「基本」「通知」「請求」に分けて1つずつ見せる", "expected": "Tabs" },
+    { "id": "h-page-1", "request": "検索結果が多すぎるので、続きを順に見られるようにする", "expected": "Pagination" },
+    { "id": "h-toolbar-1", "request": "一覧の上に、絞り込みと新規登録を並べて1か所に置く", "expected": "Toolbar" },
+    { "id": "h-none-1", "request": "アップロードの進み具合をパーセントで見せる", "expected": null },
+    { "id": "h-none-2", "request": "価格の下限と上限を、つまみを動かして決める", "expected": null },
+    { "id": "h-none-3", "request": "今いる階層を「ホーム > 商品 > 靴」のように示す", "expected": null },
+    { "id": "h-none-4", "request": "商品を星の数で5段階評価してもらう", "expected": null }
+  ]
+}
