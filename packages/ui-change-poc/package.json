@@ -5,6 +5,7 @@
   "description": "UIの関係モデル、判定アダプター、変更計画の検証用。公開しない",
   "scripts": {
     "eval": "tsx src/evalCli.ts",
+    "plan": "tsx src/planCli.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },
@@ -13,7 +14,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   },

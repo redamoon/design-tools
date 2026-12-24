@@ -1,0 +1,14 @@
+{
+  "id": "unknown-chart",
+  "request": "売上の推移を折れ線グラフで見せたい",
+  "operations": [
+    {
+      "op": "insert",
+      "file": "src/App.tsx",
+      "componentId": null,
+      "anchor": { "tag": "Toolbar" },
+      "position": "after",
+      "props": {}
+    }
+  ]
+}
