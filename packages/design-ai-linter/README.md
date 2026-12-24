@@ -700,6 +700,20 @@ dslint fix --json ./report.json
 
 出力されるJSONには、検出されたすべての問題の詳細情報が含まれます。
 
+評価できなかったAIルールがある場合は、`unevaluatedRules`に記録します。**指摘が0件でも、このルールについては問題なしとは限りません。** すべて評価できた場合、この項目は出力しません。
+
+```json
+{ "unevaluatedRules": [{ "ruleId": "ai-semantic-naming", "status": "failed", "reason": "quota" }] }
+```
+
+| `status` | 意味 |
+|---|---|
+| `skipped` | 実行していない（`no-api-key`、`no-candidates`） |
+| `failed` | 実行に失敗した（`quota`、`auth`、`model-unavailable`、`invalid-response`、`load-error`、`error`） |
+| `partial` | 応答の形式が不正で、読み取れた指摘だけを出力した |
+
+標準出力とPRコメントにも表示します。**終了コードは変わりません。**
+
 ### PRコメント形式
 
 ```bash
