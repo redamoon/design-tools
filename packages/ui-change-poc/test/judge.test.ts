@@ -117,3 +117,10 @@ describe('evaluate', () => {
         expect(metrics).toMatchObject({ cases: 24, errors: 0, constraintViolations: 0 });
     });
 });
+
+it('紛らわしい要求の正解も、候補にある部品だけを使う', async () => {
+    const { cases } = casesSchema.parse(read('eval/cases-hard.json'));
+    expect(new Set(cases.map(({ id }) => id)).size).toBe(cases.length);
+    const { metrics } = await evaluate(mockJudge, ontology, cases, { ...POLICY, price: null });
+    expect(metrics).toMatchObject({ cases: 25, candidateRecall: 1, errors: 0, constraintViolations: 0 });
+});

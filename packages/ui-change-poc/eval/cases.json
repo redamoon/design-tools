@@ -1,5 +1,5 @@
 {
-  "note": "正解ラベルは検証用に作成したもの。実測の前に、人が内容を確認すること。expectedがnullの要求は、該当する部品がなく保留が正解",
+  "note": "正解ラベルは検証用に作成し、2026-12-24に人が確認したもの。expectedがnullの要求は、該当する部品がなく保留が正解",
   "cases": [
     { "id": "search-1", "request": "顧客一覧から名前で絞り込めるようにしたい", "expected": "SearchField" },
     { "id": "search-2", "request": "キーワードで記事を探す入力欄を上部に置く", "expected": "SearchField" },
