@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { AnalysisResult, ComponentObservation } from '../../src/analysis/schema';
 import { discover } from '../../src/discovery/discover';
@@ -168,5 +170,33 @@ describe('コンポーネントの抽出', () => {
         const groups = findSimilarComponents(icons);
         expect(groups).toHaveLength(1);
         expect(groups[0].components).toHaveLength(300);
+    });
+
+    it('CSS-in-JSとstyle要素を未解析として記録し、SVGの色を抽出する', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dslint-css-in-js-'));
+        try {
+            fs.writeFileSync(path.join(dir, 'a.tsx'), [
+                "import { Box } from '@mui/material';",
+                "import { styled, createTheme, useTheme } from '@mui/material/styles';",
+                "import emotion from '@emotion/styled';",
+                'const Root = styled("div")(({ theme }) => ({ padding: theme.spacing(8) }));',
+                'const theme = createTheme({ palette: {} });',
+                'const Title = emotion.h1`color: red;`;',
+                'const list = [1].map(n => ({ n }));',
+                'export const A = ({ c }) => <Box sx={{ p: 1 }}>',
+                '<style>{`p { color: red }`}</style>',
+                '<svg fill="none" stroke="#3f3d56"><path fill={c} /><stop stopColor="currentColor" /></svg>',
+                '<Icon fill="#fff" /></Box>;'
+            ].join('\n'));
+            fs.writeFileSync(path.join(dir, 'a.css'), '@import "tailwindcss";');
+            const result = await discover({ project: dir, toolVersion: '0' });
+            expect(result.unresolved.filter(({ code }) => /style|css/.test(code)).map(({ code, location }) => `${location.line} ${code}`)).toEqual([
+                '4 css-in-js', '5 css-in-js', '6 css-in-js', '8 css-in-js', '9 css-in-js', '10 dynamic-style'
+            ]);
+            expect(result.inventory.tokens!.map(({ property, value, location }) => [property, value, location.line, location.column])).toEqual([['stroke', '#3f3d56', 10, 26]]);
+            expect(result.warnings.map(({ code }) => code)).toContain('tailwind-not-analyzed');
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

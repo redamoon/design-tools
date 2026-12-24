@@ -48,6 +48,11 @@ export async function discover(options: DiscoverOptions): Promise<AnalysisResult
         warnings.push({ code: 'unresolved', message: `${scan.unresolved.length}箇所を静的に解決できませんでした。unresolvedを確認してください。` });
     }
 
+    // 通常のユーティリティクラスは1件ずつ記録しないため、評価していないことを知らせる
+    if (collected.files.some(({ language, content }) => language === 'css' && /@tailwind\s|@import\s+["']tailwindcss|@theme\b/.test(content))) {
+        warnings.push({ code: 'tailwind-not-analyzed', message: 'Tailwind CSSのユーティリティクラスは解析していません。件数や適合率に含まれないため、結果はプロジェクト全体を表しません。' });
+    }
+
     const filesByLanguage: AnalysisResult['statistics']['filesByLanguage'] = {};
     for (const file of files) {
         filesByLanguage[file.language] = (filesByLanguage[file.language] ?? 0) + 1;
