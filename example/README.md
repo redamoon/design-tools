@@ -41,7 +41,7 @@ pnpm lint
 dslint fix --files "src/**/*.{tsx,ts,css}"
 
 # 特定のAIモデルを指定
-dslint lint --model gemini-3-pro-preview --files "src/**/*.{tsx,ts,css}"
+dslint lint --model gemini-3.5-flash-lite --files "src/**/*.{tsx,ts,css}"
 
 # コミット範囲の差分をチェック
 dslint lint --commit-diff HEAD~1..HEAD --files "src/**/*.{tsx,ts,css}"
