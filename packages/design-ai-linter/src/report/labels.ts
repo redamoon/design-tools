@@ -22,6 +22,8 @@ export const KIND_LABELS = { definition: '定義', reference: '参照', literal:
 /** 100%未満の値を100%に見せないため、切り捨てる */
 export const formatRate = (rate: number | null) => rate === null ? '算出不可' : `${(Math.floor(rate * 1000) / 10).toFixed(1)}%`;
 
+export const formatCandidate = ({ name, path, line }: Finding['candidates'][number]) => `${name}（${path === null ? 'トークンファイル' : `${path}:${line}`}）`;
+
 export function formatLocation(location: Finding['location']): string {
     if (!location) return 'ルール全体';
     return location.line === null ? location.path : `${location.path}:${location.line}`;

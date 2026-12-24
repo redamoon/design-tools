@@ -31,8 +31,8 @@ export const findingSchema = z.object({
     /** ルールが求める内容 */
     expected: z.string(),
     detail: z.string(),
-    /** 同じ値を持つ変数。承認済みのトークンとは限らない */
-    candidates: z.array(z.object({ name: z.string(), path: relativePath, line: z.number().int().positive() })),
+    /** 同じ値を持つ変数。承認済みのトークンとは限らない。トークンファイルから見つけた場合、pathとlineはnull */
+    candidates: z.array(z.object({ name: z.string(), path: relativePath.nullable(), line: z.number().int().positive().nullable() })),
     /** ルール全体への指摘ではnull */
     location: z.object({
         path: z.union([relativePath, z.literal('.')]),
@@ -98,6 +98,8 @@ export const changeSchema = findingSchema.pick({
 export const comparisonSchema = z.object({
     baseline: z.object({ generatedAt: z.iso.datetime(), toolVersion: z.string() }),
     notices: z.array(z.string()),
+    /** ベースラインの作成後に解析できなくなったファイル・ディレクトリ */
+    newFailures: z.array(z.string()),
     changes: z.array(changeSchema),
     statistics: z.object({ new: count, existing: count, resolved: count, unverified: count })
 });

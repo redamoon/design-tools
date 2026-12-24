@@ -350,6 +350,25 @@ dslint gap --baseline ./design-baseline.json --format html --output ./reports/ga
 - 同じファイルに同じ違反が複数あり件数が変わった場合、増減の数は分かりますが、どれが増減したかは特定できません（`ambiguous`）。
 - 基準は`dslint baseline`を実行したときだけ保存します。Gitで管理するかは導入先で決めてください。
 
+### CIで新規の違反だけを止める
+
+```bash
+dslint gap --baseline ./design-baseline.json --fail-on-new --output ./reports/gap.json
+```
+
+| 終了コード | 意味 |
+|---|---|
+| 0 | 新規の違反はない（既存の違反だけなら成功） |
+| 1 | 実行エラー（設定の誤り、レポートを書き込めないなど） |
+| 2 | 新規の違反がある |
+| 3 | 新規の違反がないことを確認できない（評価できるルールがない、比較不能な違反がある、解析できないファイルが増えた） |
+
+`--fail-on-new`を付けなければ、違反があっても0です。`lint`の終了コードは変わりません。GitHub Actionsの設定例は、リポジトリの`docs/ci.md`にあります。
+
+### Figmaのトークンを候補に使う（任意）
+
+`dslint sync`などで作った`tokens.json`があれば、`dslint gap --tokens ./tokens.json`で、同じ値を持つトークンを`candidates`に加えます。判定結果は変わりません。
+
 ### カスタムプロンプトの実行
 
 カスタムプロンプトファイルを使用して、AIにトークン分析を実行させることができます。これは設定ファイルを使わずに、単発でAI分析を実行したい場合に便利です：

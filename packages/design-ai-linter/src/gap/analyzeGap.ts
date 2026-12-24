@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION, TOOL_NAME } from '../analysis/schema';
+import { loadTokensFromJson } from '../adapters/tokensJsonAdapter';
 import { compareWithBaseline, loadBaseline } from '../baseline/baseline';
 import { discover, DiscoverOptions } from '../discovery/discover';
 import { loadRules, RuleOptions } from '../registry/ruleRegistry';
@@ -6,12 +7,15 @@ import { evaluateRule } from './evaluate';
 import { GapResult, gapResultSchema, summarize } from './schema';
 
 /** 現状（コード）と、承認済みのルールを比較する。読み取り専用で、外部通信もしない */
-export async function analyzeGap(options: DiscoverOptions & RuleOptions & { baseline?: string }): Promise<GapResult> {
+export async function analyzeGap(options: DiscoverOptions & RuleOptions & { baseline?: string; tokens?: string }): Promise<GapResult> {
     const baseline = options.baseline === undefined ? null : await loadBaseline(options.baseline);
+    const externalTokens = options.tokens === undefined ? [] : await loadTokensFromJson(options.tokens).catch(error => {
+        throw new Error(`トークンファイルを読み取れません: ${options.tokens}`, { cause: error });
+    });
     const loaded = await loadRules(options);
     const discovery = await discover(options);
 
-    const evaluated = loaded.rules.map(resolved => ({ resolved, findings: evaluateRule(resolved, discovery) }));
+    const evaluated = loaded.rules.map(resolved => ({ resolved, findings: evaluateRule(resolved, discovery, externalTokens) }));
     const findings = evaluated.flatMap(rule => rule.findings);
     const statistics = summarize(findings);
 

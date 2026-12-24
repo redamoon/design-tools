@@ -123,6 +123,17 @@ describe('analyzeGap', () => {
         expect(new Set(before.map(({ fingerprint }) => fingerprint)).size).toBe(2);
     });
 
+    it('tokens.jsonは候補の提示だけに使い、判定を変えない', async () => {
+        await setup(approved);
+        write('src/a.css', '.a { color: #fff; padding: 8px; margin: 9px; }');
+        const before = await run();
+        write('tokens.json', JSON.stringify({ color: { white: { $value: '#FFFFFF', $type: 'color' } }, spacing: { sm: { value: 8, type: 'float' } }, misc: { value: 9 } }));
+        const after = await analyzeGap({ project: dir, toolVersion: '0.0.0', tokens: at('tokens.json') });
+        expect(after.statistics).toEqual(before.statistics);
+        expect(after.findings.map(({ candidates }) => candidates.map(({ name }) => name))).toEqual([['color.white'], ['spacing.sm'], []]);
+        await expect(analyzeGap({ project: dir, toolVersion: '0.0.0', tokens: at('none.json') })).rejects.toThrow('トークンファイル');
+    });
+
     it('違反だけを既存のDiagnosticに変換できる', async () => {
         await setup(approved);
         write('src/a.css', ':root { --c: #fff; }\n.a { color: #fff; }\n.b { color: var(--c); }');
