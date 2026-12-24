@@ -46,7 +46,7 @@ export function scanStylesheet(file: SourceFile): StyleScan {
 
         if (/^--|^\$/.test(property)) {
             if (property.startsWith('$') && value.trim().startsWith('(')) {
-                result.unresolved.push({ code: 'dynamic-value', detail: `${property}: Sassのマップは解析していません`, location: locate(start) });
+                result.unresolved.push({ code: 'dynamic-value', detail: `${property}: Sassのマップは解析していません`, property, location: locate(start) });
                 return;
             }
             result.tokens.push({

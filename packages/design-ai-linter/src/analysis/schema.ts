@@ -123,6 +123,8 @@ export const analysisResultSchema = z.object({
     unresolved: z.array(z.object({
         code: z.string(),
         detail: z.string(),
+        /** 対象のCSSプロパティ。特定できなければ省略する */
+        property: z.string().optional(),
         location: sourceLocationSchema
     })),
     warnings: z.array(z.object({ code: z.string(), message: z.string() })),

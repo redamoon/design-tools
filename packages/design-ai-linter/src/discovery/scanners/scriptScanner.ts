@@ -88,8 +88,8 @@ export function scanScript(file: SourceFile): ScriptScan {
         return result;
     }
 
-    const report = (code: string, detail: string, node: ts.Node) =>
-        result.unresolved.push({ code, detail, location: locate(node.getStart(source)) });
+    const report = (code: string, detail: string, node: ts.Node, property?: string) =>
+        result.unresolved.push({ code, detail, ...(property && { property }), location: locate(node.getStart(source)) });
 
     // --- ファイル直下の宣言 ---
 
@@ -271,7 +271,7 @@ export function scanScript(file: SourceFile): ScriptScan {
         for (const member of object.properties) {
             const key = member.name && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) ? kebab(member.name.text) : null;
             if (!ts.isPropertyAssignment(member) || !key) {
-                report('dynamic-style', key ? `${key}: 値を静的に解決できません` : 'styleの展開または動的なキーを解決できません', member);
+                report('dynamic-style', key ? `${key}: 値を静的に解決できません` : 'styleの展開または動的なキーを解決できません', member, key ?? undefined);
                 continue;
             }
             const dynamic: ts.Node[] = [];
@@ -288,7 +288,7 @@ export function scanScript(file: SourceFile): ScriptScan {
                 for (const { offset, ...item } of analysis.observations) result.tokens.push({ status: 'observed', ...item, location: at(offset) });
                 for (const { offset, ...item } of analysis.unresolved) result.unresolved.push({ ...item, location: at(offset) });
             }
-            for (const node of dynamic) report('dynamic-style', `${key}: 値を静的に解決できません`, node);
+            for (const node of dynamic) report('dynamic-style', `${key}: 値を静的に解決できません`, node, key);
         }
     }
 

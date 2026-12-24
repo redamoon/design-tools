@@ -223,7 +223,7 @@ dslint discover --include "src/**/*.{tsx,css}" --exclude "**/legacy/**"
 
 ### rulesコマンド
 
-`SKILL.md`に書かれたルールを読み取り、承認状態を`rules.json`で管理します。AIのAPIキーは不要です。違反の判定はまだ行いません。
+`SKILL.md`に書かれたルールを読み取り、承認状態を`rules.json`で管理します。AIのAPIキーは不要です。違反の判定には`dslint gap`を使います。
 
 ```bash
 # ルールの候補をrules.jsonに追加（すべて未承認）
@@ -256,6 +256,35 @@ dslint rules extract --skill docs/SKILL.md --rules docs/rules.json
 | 未登録 | `SKILL.md`にあるが、`rules.json`にない |
 
 自動判定に使うのは、`approved`で、`evaluation.type`が`deterministic`のルールだけです。`review`のルールは人が確認します。
+
+### gapコマンド
+
+既存コードと、`rules.json`の承認済みルールを比較し、結果をJSONで出力します。読み取り専用で、AIのAPIキーは不要です。
+
+```bash
+dslint gap --project . --output ./reports/gap-analysis.json
+```
+
+`--include`、`--exclude`、`--force`は`discover`と、`--skill`、`--rules`は`rules`と同じです。
+
+| 判定（`verdict`） | 意味 |
+|---|---|
+| `pass` | 変数を参照している |
+| `fail` | 生の値を直接書いている |
+| `review` | 人の確認が必要（`var()`の代替値に書いた生の値、自動判定できないルール） |
+| `unknown` | 評価できない（動的なクラス名や`style`、定義の見つからない変数、構文エラー、承認後に変わったルール） |
+| `not-applicable` | 適用外（変数の定義、`appliesTo`に含まれないファイル） |
+
+- 適合率 = `pass / (pass + fail)`
+- 評価カバレッジ = `(pass + fail) / (pass + fail + review + unknown)`
+
+分母が0の場合は`null`（算出不可）です。違反が0件でも、カバレッジが低ければ適合しているとは言えません。
+
+- 未承認のルールは評価しません。`rules`に状態だけを記録します。
+- `pass`は変数を使っていることだけを示します。その変数がデザイントークンとして承認済みかは確認しません。
+- `candidates`は同じ値を持つ変数の候補です。置き換えてよいかは、用途を見て判断してください。
+- `fingerprint`は、行番号を含まない指摘の識別子です。同じファイルに同じ内容が複数あると同じ値になり、`occurrence`に順番と総数を記録します。
+- 違反があっても終了コードは0です。
 
 ### カスタムプロンプトの実行
 
