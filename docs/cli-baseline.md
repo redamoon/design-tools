@@ -68,11 +68,11 @@ Issue #4 の成果物です。#5以降の実装で壊してはいけない契約
 | トークンファイルが読めない、出力先ディレクトリがない、未知のオプション | 1 |
 | `sync`の認証情報不足、取得失敗 | 1 |
 
-個々のAIルールの失敗はログに出るだけで、終了コードには影響しません。
+個々のAIルールの失敗は、終了コードには影響しません。#29で、`unevaluatedRules`と画面の表示から失敗と未実行を区別できるようにしました。
 
 ### 出力
 
-- `--json`: `{ issues: [...], summary: { total, errors, warnings, info } }`。`issues`の項目は`src/reporters/jsonReporter.ts`の`LintReport`に従い、値が`undefined`の項目は出力されません。
+- `--json`: `{ issues: [...], summary: { total, errors, warnings, info } }`。`issues`の項目は`src/reporters/jsonReporter.ts`の`LintReport`に従い、値が`undefined`の項目は出力されません。評価できなかったAIルールがある場合だけ、`unevaluatedRules`を追加します（#29）。
 - `--pr-comment`: Markdownを標準出力に追加します。進行ログも同じ標準出力に出ます。
 
 ## 3. 既知の制約（新機能へ引き継がない）
@@ -141,7 +141,7 @@ TypeScript 7は`typescript-eslint`が未対応のため、6.0系を使います�
 
 ## 6. テスト方針
 
-- `test/cli/cliContract.test.ts`: 第2章の契約。CLIを子プロセスで実行します。**#5以降で変更せずに通ることが互換性の条件です。**
+- `test/cli/cliContract.test.ts`: 第2章の契約。CLIを子プロセスで実行します。**#5以降で変更せずに通ることが互換性の条件です。** 例外として、#29で`unevaluatedRules`の追加に合わせて1件を更新しました。
 - `test/staticRunner.test.ts`: 静的ルールの基本動作と、既知の制約。制約は意図して直すときに更新します。
 - `test/figmaSync.test.ts`: `fetch`を差し替えた`sync`の動作。
 - 新機能は、値・用途・件数・相対パス・行を固定したfixtureで検証します。実行後にソース、`.gitignore`、Git indexが変わらないことも確認します。

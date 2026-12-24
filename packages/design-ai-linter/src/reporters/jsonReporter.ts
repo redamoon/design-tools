@@ -1,3 +1,4 @@
+import type { UnevaluatedRule } from '../engine/ruleStatus';
 import { Diagnostic } from '../types';
 import fs from 'fs/promises';
 import path from 'path';
@@ -23,11 +24,14 @@ export interface LintReport {
         warnings: number;
         info: number;
     };
+    /** 評価できなかったAIルール。すべて評価できた場合は出力しない */
+    unevaluatedRules?: UnevaluatedRule[];
 }
 
 export async function generateJSONReport(
     diagnostics: Diagnostic[],
-    outputPath?: string
+    outputPath?: string,
+    unevaluated: UnevaluatedRule[] = []
 ): Promise<string> {
     const report: LintReport = {
         issues: diagnostics.map(d => ({
@@ -49,7 +53,8 @@ export async function generateJSONReport(
             errors: diagnostics.filter(d => d.severity === 'error').length,
             warnings: diagnostics.filter(d => d.severity === 'warn').length,
             info: diagnostics.filter(d => d.severity === 'info').length
-        }
+        },
+        ...(unevaluated.length > 0 && { unevaluatedRules: unevaluated })
     };
 
     const jsonString = JSON.stringify(report, null, 2);

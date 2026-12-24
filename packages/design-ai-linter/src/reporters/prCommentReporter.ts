@@ -1,8 +1,13 @@
+import { describeUnevaluated, type UnevaluatedRule } from '../engine/ruleStatus';
 import { Diagnostic } from '../types';
 
-export function generatePRCommentReport(diagnostics: Diagnostic[]): string {
+export function generatePRCommentReport(diagnostics: Diagnostic[], unevaluated: UnevaluatedRule[] = []): string {
+    const notice = describeUnevaluated(unevaluated);
+    const footer = notice
+        ? `\n\n${notice.hasFailure ? '⚠️ **評価できなかったAIルールがあります。** 指摘がなくても、問題なしとは限りません。' : 'ℹ️ 実行していないAIルールがあります。'}\n\n${notice.lines.map(line => `- ${line}`).join('\n')}`
+        : '';
     if (diagnostics.length === 0) {
-        return '### 🎨 AI Design Lint 結果\n\n✔ 問題は見つかりませんでした。';
+        return `### 🎨 AI Design Lint 結果\n\n${notice?.hasFailure ? '評価できた範囲では、問題は見つかりませんでした。' : '✔ 問題は見つかりませんでした。'}${footer}`;
     }
 
     const errors = diagnostics.filter(d => d.severity === 'error');
@@ -66,6 +71,6 @@ export function generatePRCommentReport(diagnostics: Diagnostic[]): string {
         }
     }
 
-    return report;
+    return footer ? report.trimEnd() + footer : report;
 }
 

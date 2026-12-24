@@ -173,7 +173,10 @@ describe('出力形式', () => {
                 message: 'Raw color #222222 should use a design token',
                 severity: 'warn'
             }],
-            summary: { total: 1, errors: 0, warnings: 1, info: 0 }
+            summary: { total: 1, errors: 0, warnings: 1, info: 0 },
+            // AIのキーがないため未実行。指摘0件と区別する（Issue #29）
+            unevaluatedRules: ['ai-semantic-naming', 'ai-spacing-consistency', 'ai-design-complexity']
+                .map(ruleId => ({ ruleId, status: 'skipped', reason: 'no-api-key' }))
         });
     });
 

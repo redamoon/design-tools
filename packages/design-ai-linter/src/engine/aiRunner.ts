@@ -4,6 +4,7 @@ import { AIRule, Diagnostic, LintContext, Token } from "../types";
 import dotenv from "dotenv";
 import path from "path";
 import fs from "fs";
+import { classifyError, UnevaluatedRule } from "./ruleStatus";
 
 // Load .env from project root if not already loaded
 // This ensures env vars are available even when imported from different directories
@@ -27,15 +28,21 @@ if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) {
 
 type AIProvider = 'openai' | 'gemini';
 
-export async function runAIRules(
+/** 評価できなかったルールを区別しない。区別が必要ならevaluateAIRulesを使う */
+export async function runAIRules(...args: Parameters<typeof evaluateAIRules>): Promise<Diagnostic[]> {
+    return (await evaluateAIRules(...args)).diagnostics;
+}
+
+export async function evaluateAIRules(
     tokens: Token[],
     rules: AIRule[],
     apiKey?: string,
     provider: AIProvider = 'openai',
     codeFiles?: import('../types').CodeFile[],
     modelName?: string
-): Promise<Diagnostic[]> {
+): Promise<{ diagnostics: Diagnostic[]; unevaluated: UnevaluatedRule[] }> {
     const diagnostics: Diagnostic[] = [];
+    const unevaluated: UnevaluatedRule[] = [];
     const context: LintContext = { tokens, codeFiles };
 
     // Determine provider and key
@@ -54,7 +61,7 @@ export async function runAIRules(
 
     if (!finalApiKey) {
         console.warn("⚠️  AIルールをスキップします: OPENAI_API_KEYまたはGEMINI_API_KEYが設定されていません。");
-        return [];
+        return { diagnostics, unevaluated: rules.map(({ id }) => ({ ruleId: id, status: 'skipped', reason: 'no-api-key' })) };
     }
 
     console.log(`🤖 AIプロバイダーを使用: ${activeProvider.toUpperCase()}`);
@@ -78,6 +85,7 @@ export async function runAIRules(
                 // Use specified model or try different OpenAI models in order of preference
                 const defaultModelNames = ["gpt-4o", "gpt-4-turbo", "gpt-4-turbo-preview", "gpt-3.5-turbo"];
                 const modelNames = modelName ? [modelName] : defaultModelNames;
+                let lastError: unknown = new Error('空のレスポンス');
                 let modelSuccess = false;
                 
                 for (const currentModelName of modelNames) {
@@ -103,6 +111,7 @@ export async function runAIRules(
                         console.log(`✅ OpenAIモデル ${currentModelName} を使用しました`);
                         break; // Success, exit loop
                     } catch (error: any) {
+                        lastError = error;
                         // Handle different error formats
                         let errorMsg: string;
                         let errorCode = '';
@@ -156,7 +165,7 @@ export async function runAIRules(
                 }
                 
                 if (!modelSuccess) {
-                    throw new Error(modelName ? `指定されたモデル ${modelName} の試行に失敗しました` : 'すべてのOpenAIモデルの試行に失敗しました');
+                    throw new Error(modelName ? `指定されたモデル ${modelName} の試行に失敗しました` : 'すべてのOpenAIモデルの試行に失敗しました', { cause: lastError });
                 }
 
             } else if (activeProvider === 'gemini' && geminiClient) {
@@ -241,7 +250,7 @@ export async function runAIRules(
                 
                 // If all models failed, throw the last error
                 if (!modelSuccess && lastError) {
-                    throw new Error(modelName ? `指定されたモデル ${modelName} の試行に失敗しました: ${lastError.message}` : lastError.message);
+                    throw new Error(modelName ? `指定されたモデル ${modelName} の試行に失敗しました: ${lastError.message}` : lastError.message, { cause: lastError });
                 }
             }
 
@@ -262,12 +271,16 @@ export async function runAIRules(
                     console.warn(`⚠️  スキーマバリデーションエラー: ${schemaError.message}`);
                     console.warn(`   レスポンスのissues配列を使用します。`);
                     result = { issues: jsonContent.issues };
+                    unevaluated.push({ ruleId: rule.id, status: 'partial', reason: 'invalid-response' });
                 } else {
                     throw schemaError;
                 }
             }
 
-            if (result.issues) {
+            if (!Array.isArray(result.issues)) {
+                console.warn(`⚠️  AIの応答にissuesがないため、${rule.id}を評価できませんでした。`);
+                unevaluated.push({ ruleId: rule.id, status: 'failed', reason: 'invalid-response' });
+            } else {
                 for (const issue of result.issues) {
                     diagnostics.push({
                         ruleId: rule.id,
@@ -288,6 +301,11 @@ export async function runAIRules(
             }
         } catch (error: any) {
             console.error(`❌ AIルール ${rule.id} の実行中にエラーが発生しました:`, error.message);
+            const failure: UnevaluatedRule = { ruleId: rule.id, status: 'failed', reason: classifyError(error) };
+            // 形式が不正な応答の処理中に失敗した場合は、「一部のみ確認」を失敗に置き換える
+            const recorded = unevaluated.findIndex(({ ruleId }) => ruleId === rule.id);
+            if (recorded === -1) unevaluated.push(failure);
+            else unevaluated[recorded] = failure;
             
             // Zodスキーマエラーの詳細を表示
             if (error.issues) {
@@ -313,7 +331,7 @@ export async function runAIRules(
         }
     }
 
-    return diagnostics;
+    return { diagnostics, unevaluated };
 }
 
 export async function runCustomPrompt(

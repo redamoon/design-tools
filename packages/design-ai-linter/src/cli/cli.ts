@@ -8,6 +8,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { registerBaselineCommand } from '../baseline/command';
 import { registerDiscoverCommand } from '../discovery/command';
+import { describeUnevaluated } from '../engine/ruleStatus';
 import { registerGapCommand } from '../gap/command';
 import { registerRulesCommand } from '../registry/command';
 import { registerReportCommand } from '../report/command';
@@ -222,68 +223,35 @@ program
             const candidateTokens = selectAICandidates(tokens, staticDiags);
 
             // 3. AI Lint Layer
-      const hasOpenAI = !!process.env.OPENAI_API_KEY;
-      const hasGemini = !!process.env.GEMINI_API_KEY;
-      const hasAIKey = hasOpenAI || hasGemini;
-
-      if (hasAIKey && candidateTokens.length > 0) {
-        console.log(`🤖 Running AI Rules on ${candidateTokens.length} candidates...`);
-        const { runAIRules } = await import('../engine/aiRunner');
-        const { semanticNamingRule } = await import('../rules/ai/semantic-naming');
-        const { spacingConsistencyRule } = await import('../rules/ai/spacing-consistency');
-        const { designComplexityRule } = await import('../rules/ai/design-complexity');
-
-        // Load custom rules if configured
-        const allRules = [
-            semanticNamingRule, 
-            spacingConsistencyRule, 
-            designComplexityRule
-        ];
-
-        if (cfg.rules && Array.isArray(cfg.rules['custom-rules'])) {
-            try {
-                const { loadCustomRules } = await import('../engine/customRuleLoader');
-                const customRules = await loadCustomRules(cfg.rules['custom-rules'], process.cwd());
-                if (customRules.length > 0) {
-                    console.log(`✅ ${customRules.length}個のカスタムルールを読み込みました`);
-                    allRules.push(...customRules);
-                }
-            } catch (thrown: unknown) {
-                const error = toError(thrown);
-                console.warn(`⚠️  カスタムルールの読み込み中にエラーが発生しました: ${error.message}`);
-            }
-        }
-
-        const aiDiags = await runAIRules(
-            candidateTokens, 
-            allRules,
-            undefined,
-            'openai',
-            codeFiles,
-            opts.model
-        );
-        diags.push(...aiDiags);
-      } else if (!hasAIKey) {
-        console.log('ℹ️  AIルールをスキップします（OPENAI_API_KEYまたはGEMINI_API_KEYが見つかりません）');
-      } else {
-        console.log('ℹ️  AI分析の候補がありません。');
-      }
+            const { runAILayer } = await import('../engine/aiLayer');
+            const { diagnostics: aiDiags, unevaluated } = await runAILayer({
+                candidates: candidateTokens,
+                codeFiles,
+                customRules: cfg.rules?.['custom-rules'],
+                model: opts.model
+            });
+            diags.push(...aiDiags);
 
             // Generate reports if requested
             if (opts.json) {
                 const { generateJSONReport } = await import('../reporters/jsonReporter');
-                await generateJSONReport(diags, opts.json);
+                await generateJSONReport(diags, opts.json, unevaluated);
             }
 
             if (opts.prComment) {
                 const { generatePRCommentReport } = await import('../reporters/prCommentReporter');
-                const prComment = generatePRCommentReport(diags);
+                const prComment = generatePRCommentReport(diags, unevaluated);
                 console.log('\n' + prComment);
             }
 
             // Report results
+            const notice = describeUnevaluated(unevaluated);
+            if (notice) {
+                console.log(`\n${notice.hasFailure ? '⚠️  評価できなかったAIルールがあります。指摘がなくても、問題なしとは限りません' : 'ℹ️  実行していないAIルールがあります'}:`);
+                for (const line of notice.lines) console.log(`    ${line}`);
+            }
             if (diags.length === 0) {
-                console.log('✔ 問題は見つかりませんでした');
+                console.log(notice?.hasFailure ? '⚠️  評価できた範囲では、問題は見つかりませんでした' : '✔ 問題は見つかりませんでした');
                 process.exit(0);
             } else {
                 console.log(`\n${diags.length}件の問題が見つかりました:\n`);
@@ -408,68 +376,35 @@ program
             const candidateTokens = selectAICandidates(tokens, staticDiags);
 
             // 3. AI Lint Layer
-            const hasOpenAI = !!process.env.OPENAI_API_KEY;
-            const hasGemini = !!process.env.GEMINI_API_KEY;
-            const hasAIKey = hasOpenAI || hasGemini;
-
-            if (hasAIKey && candidateTokens.length > 0) {
-                console.log(`🤖 Running AI Rules on ${candidateTokens.length} candidates...`);
-                const { runAIRules } = await import('../engine/aiRunner');
-                const { semanticNamingRule } = await import('../rules/ai/semantic-naming');
-                const { spacingConsistencyRule } = await import('../rules/ai/spacing-consistency');
-                const { designComplexityRule } = await import('../rules/ai/design-complexity');
-
-                // Load custom rules if configured
-                const allRules = [
-                    semanticNamingRule, 
-                    spacingConsistencyRule, 
-                    designComplexityRule
-                ];
-
-                if (cfg.rules && Array.isArray(cfg.rules['custom-rules'])) {
-                    try {
-                        const { loadCustomRules } = await import('../engine/customRuleLoader');
-                        const customRules = await loadCustomRules(cfg.rules['custom-rules'], process.cwd());
-                        if (customRules.length > 0) {
-                            console.log(`✅ ${customRules.length}個のカスタムルールを読み込みました`);
-                            allRules.push(...customRules);
-                        }
-                    } catch (thrown: unknown) {
-                        const error = toError(thrown);
-                        console.warn(`⚠️  カスタムルールの読み込み中にエラーが発生しました: ${error.message}`);
-                    }
-                }
-
-                const aiDiags = await runAIRules(
-                    candidateTokens, 
-                    allRules,
-                    undefined,
-                    'openai',
-                    codeFiles,
-                    opts.model
-                );
-                diags.push(...aiDiags);
-            } else if (!hasAIKey) {
-                console.log('ℹ️  AIルールをスキップします（OPENAI_API_KEYまたはGEMINI_API_KEYが見つかりません）');
-            } else {
-                console.log('ℹ️  AI分析の候補がありません。');
-            }
+            const { runAILayer } = await import('../engine/aiLayer');
+            const { diagnostics: aiDiags, unevaluated } = await runAILayer({
+                candidates: candidateTokens,
+                codeFiles,
+                customRules: cfg.rules?.['custom-rules'],
+                model: opts.model
+            });
+            diags.push(...aiDiags);
 
             // Generate reports if requested
             if (opts.json) {
                 const { generateJSONReport } = await import('../reporters/jsonReporter');
-                await generateJSONReport(diags, opts.json);
+                await generateJSONReport(diags, opts.json, unevaluated);
             }
 
             if (opts.prComment) {
                 const { generatePRCommentReport } = await import('../reporters/prCommentReporter');
-                const prComment = generatePRCommentReport(diags);
+                const prComment = generatePRCommentReport(diags, unevaluated);
                 console.log('\n' + prComment);
             }
 
             // Report results
+            const notice = describeUnevaluated(unevaluated);
+            if (notice) {
+                console.log(`\n${notice.hasFailure ? '⚠️  評価できなかったAIルールがあります。指摘がなくても、問題なしとは限りません' : 'ℹ️  実行していないAIルールがあります'}:`);
+                for (const line of notice.lines) console.log(`    ${line}`);
+            }
             if (diags.length === 0) {
-                console.log('✔ 問題は見つかりませんでした');
+                console.log(notice?.hasFailure ? '⚠️  評価できた範囲では、問題は見つかりませんでした' : '✔ 問題は見つかりませんでした');
                 process.exit(0);
             } else {
                 console.log(`\n${diags.length}件の問題が見つかりました:\n`);
