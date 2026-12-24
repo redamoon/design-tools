@@ -1,20 +1,13 @@
 import { Command } from 'commander';
-import type { LoadedRules, ResolvedRule, RuleState } from './ruleRegistry';
-
-const LABELS: Record<RuleState, string> = {
-    approved: '承認済み',
-    draft: '未承認',
-    rejected: '不採用',
-    'needs-review': '要再確認',
-    missing: '元の文章なし',
-    unregistered: '未登録'
-};
+import { RULE_STATE_LABELS } from '../report/labels';
+import { runCommand } from '../report/output';
+import type { LoadedRules, ResolvedRule } from './ruleRegistry';
 
 function printRules({ rules, skill, skillPath }: LoadedRules): void {
     for (const { state, rule, current, textChanged, enforceable } of rules) {
         const source = current ?? rule!.source;
         const method = !rule ? '' : enforceable ? ' / 自動判定に使用' : rule.evaluation.type === 'review' ? ' / 人が確認' : ' / 自動判定の候補';
-        console.log(`[${LABELS[state]}] ${rule?.id ?? '-'}${method}${textChanged ? ' / 文章が変更されています' : ''}`);
+        console.log(`[${RULE_STATE_LABELS[state]}] ${rule?.id ?? '-'}${method}${textChanged ? ' / 文章が変更されています' : ''}`);
         console.log(`    ${current ? `${skillPath}:${current.startLine}` : skillPath} ${source.text}`);
     }
     const notList = skill?.skipped.filter(({ reason }) => reason === 'not-list') ?? [];
@@ -27,15 +20,6 @@ function printRules({ rules, skill, skillPath }: LoadedRules): void {
 
 const isOutdated = ({ state, textChanged }: ResolvedRule) => textChanged || ['needs-review', 'missing', 'unregistered'].includes(state);
 
-async function run(action: () => Promise<void>): Promise<void> {
-    try {
-        await action();
-    } catch (error: unknown) {
-        console.error('❌ エラー:', error instanceof Error ? error.message : String(error));
-        process.exitCode = 1;
-    }
-}
-
 export function registerRulesCommand(program: Command): void {
     const rules = program.command('rules').description('Manage design rules extracted from SKILL.md (no AI or API keys required)');
     const withPaths = (command: Command) => command
@@ -44,7 +28,7 @@ export function registerRulesCommand(program: Command): void {
         .option('--rules <path>', 'rules.json, relative to the project (default: skills/design-system/rules.json)');
 
     withPaths(rules.command('extract').description('Add rule candidates to rules.json as drafts (never approves them)'))
-        .action(opts => run(async () => {
+        .action(opts => runCommand(async () => {
             const { extractRules } = await import('./ruleRegistry');
             const result = await extractRules(opts);
             printRules(result);
@@ -52,7 +36,7 @@ export function registerRulesCommand(program: Command): void {
         }));
 
     withPaths(rules.command('check').description('Show rule states; exits with 1 if rules.json is out of date with SKILL.md'))
-        .action(opts => run(async () => {
+        .action(opts => runCommand(async () => {
             const { loadRules } = await import('./ruleRegistry');
             const result = await loadRules(opts);
             if (!result.registry && !result.skill) {

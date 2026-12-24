@@ -82,7 +82,7 @@ describe('dslint discover', () => {
     });
 
     it('未対応の形式と存在しないプロジェクトは1', () => {
-        expect(run('--format', 'html').status).toBe(1);
+        expect(run('--format', 'yaml').status).toBe(1);
         expect(run('--project', 'none').status).toBe(1);
     });
 });

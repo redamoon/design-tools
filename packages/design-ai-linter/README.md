@@ -286,6 +286,25 @@ dslint gap --project . --output ./reports/gap-analysis.json
 - `fingerprint`は、行番号を含まない指摘の識別子です。同じファイルに同じ内容が複数あると同じ値になり、`occurrence`に順番と総数を記録します。
 - 違反があっても終了コードは0です。
 
+### HTMLレポート
+
+解析結果を、1ファイルのHTMLにできます。サーバーは不要で、オフラインのままブラウザーで開けます。検索、カテゴリや判定での絞り込み、根拠の表示ができます。
+
+```bash
+# 現状の調査結果
+dslint discover --format html --output ./reports/discovery.html
+
+# ルールとの比較結果
+dslint gap --format html --output ./reports/gap-analysis.html
+
+# 保存したJSONから作成
+dslint report --input ./reports/gap-analysis.json --format html --output ./reports/gap-analysis.html
+```
+
+- HTMLは外部と通信しません。
+- ソースコードの全文と絶対パスは含みませんが、ファイル名、コンポーネント名、スタイルの値、`SKILL.md`のルールの文章は含みます。共有する前に内容を確認してください。
+- レポートをGitで管理するかは、導入先で決めてください。`.gitignore`は変更しません。
+
 ### カスタムプロンプトの実行
 
 カスタムプロンプトファイルを使用して、AIにトークン分析を実行させることができます。これは設定ファイルを使わずに、単発でAI分析を実行したい場合に便利です：
